@@ -34,6 +34,9 @@ button:disabled{opacity:.5;cursor:default}
 .seg button[aria-pressed=true]{background:var(--cash);border-color:var(--cash);color:var(--panel)}
 .seg button[aria-pressed=true][data-v=Nequi]{background:var(--neq);border-color:var(--neq);color:#fff}
 .segm{grid-template-columns:repeat(3,minmax(0,1fr))}.segm button{min-height:48px;font-size:15px;padding:0 4px}
+/* 21-12-2026: «Bancolombia» se salía de su botón en celular. La letra se achica con el ancho de la
+   pantalla (sin pasar de 15px) y, si aún no cabe, la palabra se parte en vez de desbordarse. */
+.segm button{font-size:min(15px,3.4vw);line-height:1.15;overflow-wrap:anywhere}
 .mixf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .seg button[aria-pressed=true][data-v=Mixto]{background:linear-gradient(90deg,var(--cash) 50%,var(--neq) 50%);border-color:var(--neq);color:#fff}
 .hidden{display:none!important}
@@ -146,3 +149,28 @@ fieldset.cli legend{padding:0 8px 0 0;font-size:15px;font-weight:600;color:var(-
 fieldset.cli legend .mute{font-weight:400;font-size:14px}
 /* Línea del cliente en la lista de pedidos: el teléfono es un enlace para llamar con un toque. */
 .ped .cli-l a{color:inherit;text-decoration:underline}
+
+/* Fase 3 (21-12-2026): facturas de la ruta. Tarjeta plegable: el título hace de botón para abrirla
+   y cerrarla, con una flecha propia en vez del triángulo del navegador (se ve distinto en cada uno). */
+details.fac>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;min-height:44px}
+details.fac>summary::-webkit-details-marker{display:none}
+details.fac>summary::after{content:"▾";font-size:20px;transition:transform .2s}
+details.fac[open]>summary::after{transform:rotate(180deg)}
+details.fac[open]>summary{margin-bottom:8px}
+@media(prefers-reduced-motion:reduce){details.fac>summary::after{transition:none}}
+/* Factura que ya se registró como pedido: se ve más suave porque ya no hay que cobrarla. */
+.ped.fac.usada{opacity:.6}
+/* Cuadro con los datos de la factura al escribir el número del pedido. */
+.fac-info{border:1.5px solid var(--ok);border-radius:10px;padding:10px 12px;margin:-4px 0 14px;font-size:14px}
+.fac-info b{font-weight:600}
+/* Valor tomado de la factura: no se puede cambiar, así que se ve como campo de solo lectura. */
+#pVal:read-only{background:var(--bg)}
+/* Aviso para cargar facturas: el texto y el botón en una línea que se acomoda en celular. */
+.aviso-fac{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:2px solid var(--neq)}
+/* Valor exacto debajo del efectivo redondeado del arqueo. */
+#espEx{display:block;font-size:13px}
+/* Ventana de cierre: la advertencia con una franja roja a la izquierda. El botón no va en rojo porque
+   el rojo de la paleta con letra blanca no llega al contraste 4,5:1 que exige WCAG AA. */
+.aviso-cierre{border-inline-start:4px solid var(--red);padding:4px 0 4px 12px}
+/* Ventana de la jornada al entrar: espacio entre el texto y los botones. */
+#djAbierta,#fReab{margin-top:12px}

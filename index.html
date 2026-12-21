@@ -10,7 +10,7 @@
 <link rel="icon" href="data:,">
 <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/app.css?v=15">
+<link rel="stylesheet" href="assets/css/app.css?v=16">
 </head>
 <body>
 <main>
@@ -67,12 +67,30 @@
 
 <section id="vMain" class="hidden">
   <div id="aviso"></div>
+  <details class="card fac" id="facDet">
+    <summary><h2 class="m0">Facturas de la ruta <span class="mute" id="facCnt"></span></h2></summary>
+    <p class="mute fs14">Las facturas que cargues también las ve tu compañero de ruta. Si un número ya está cargado, se deja la primera. Después, al registrar el pedido, basta con escribir el número.</p>
+    <form id="fFac" autocomplete="off">
+      <div class="row f">
+        <div><label for="fNum"># de pedido</label><input id="fNum" inputmode="numeric" maxlength="30"></div>
+        <div><label for="fVal">Valor total a pagar ($)</label><input id="fVal" class="num" inputmode="numeric"></div>
+      </div>
+      <div class="f"><label for="fNeg">Nombre del negocio</label><input id="fNeg" maxlength="80"></div>
+      <div class="f"><label for="fEnc">Dueño o encargado</label><input id="fEnc" maxlength="80"></div>
+      <div class="f"><label for="fDir">Dirección</label><input id="fDir" maxlength="160"></div>
+      <div class="f"><label for="fTel">Celular o teléfono</label><input id="fTel" inputmode="tel" maxlength="10"></div>
+      <button class="pri ancho" type="submit">Cargar factura</button>
+      <p class="err" id="eFac" role="status"></p>
+    </form>
+    <div id="facLista"></div>
+  </details>
   <div class="top">
     <form class="card" id="fPed" autocomplete="off">
       <h2>Registrar pedido</h2>
       <div class="seg" id="pTipo"><button type="button" data-v="pedido" aria-pressed="true">Con número</button><button type="button" data-v="especial" aria-pressed="false">Producto especial</button></div>
       <div id="fNorm">
         <div class="f"><label for="pNum"># de pedido</label><input id="pNum" inputmode="numeric"></div>
+        <div class="fac-info hidden" id="pFac" role="status"></div>
         <div class="f"><label for="pVal">Valor del pedido ($)</label><input id="pVal" class="num" inputmode="numeric"></div>
       </div>
       <div id="fEsp" class="hidden">
@@ -83,9 +101,10 @@
         </div>
         <p class="mute tot-esp">Total: <b class="num tinta" id="eTot">$0</b></p>
       </div>
-      <fieldset class="cli">
+      <fieldset class="cli" id="pCli">
         <legend>Cliente <span class="mute">(opcional)</span></legend>
-        <div class="f"><label for="cNom">Nombre</label><input id="cNom" maxlength="80" autocomplete="off"></div>
+        <div class="f"><label for="cNeg">Nombre del negocio</label><input id="cNeg" maxlength="80" autocomplete="off"></div>
+        <div class="f"><label for="cNom">Dueño o encargado</label><input id="cNom" maxlength="80" autocomplete="off"></div>
         <div class="f"><label for="cDir">Dirección</label><input id="cDir" maxlength="160" autocomplete="off"></div>
         <div class="f"><label for="cTel">Celular o teléfono</label><input id="cTel" inputmode="tel" maxlength="10" autocomplete="off"></div>
       </fieldset>
@@ -96,7 +115,7 @@
       <p class="err" id="ePed" role="status"></p>
     </form>
     <div class="tot">
-      <div class="t cod hidden" id="codBox"><div><span>Código para autorizar ediciones del auxiliar</span><div class="big num" id="codNum">----</div></div><div class="ring" id="codRing"><b id="codSeg">30</b></div></div>
+      <div class="t cod hidden" id="codBox"><div><span>Código para autorizar al auxiliar (ediciones y reabrir su jornada)</span><div class="big num" id="codNum">----</div></div><div class="ring" id="codRing"><b id="codSeg">30</b></div></div>
       <div class="pair">
         <div class="t"><span>Efectivo</span><div class="big num" id="tEf"></div><small id="cEf"></small></div>
         <div class="t"><span>Billeteras</span><div class="big num" id="tNq"></div><small id="cNq"></small></div>
@@ -119,7 +138,7 @@
     <div class="den denm monedas"><div class="b6">Monedas</div><input id="mon" class="num" inputmode="numeric" aria-label="Total en monedas" placeholder="$ total"><div class="st num" id="sMon">$0</div></div>
     <div class="sum">
       <div><span>Total contado</span><div class="big num" id="contado"></div></div>
-      <div><span>Efectivo según mis pedidos</span><div class="big num" id="esperado"></div></div>
+      <div><span>Efectivo según mis pedidos (redondeado)</span><div class="big num" id="esperado"></div><small class="mute" id="espEx"></small></div>
       <div><span id="difL">Diferencia</span><div class="big num" id="dif"></div></div>
     </div>
     <p class="mute" id="arqEst"></p>
@@ -128,6 +147,7 @@
   <section class="botones">
     <button id="bExcel" type="button">Exportar a Excel</button>
     <button id="bCerrar" type="button">Cerrar jornada</button>
+    <button id="bReab" type="button" class="hidden">Reabrir jornada</button>
   </section>
 </section>
 
@@ -156,7 +176,8 @@
     <div class="f"><label for="edVal" id="edValL">Valor ($)</label><input id="edVal" class="num" inputmode="numeric"></div>
     <fieldset class="cli">
       <legend>Cliente <span class="mute">(opcional)</span></legend>
-      <div class="f"><label for="edCNom">Nombre</label><input id="edCNom" maxlength="80" autocomplete="off"></div>
+      <div class="f"><label for="edCNeg">Nombre del negocio</label><input id="edCNeg" maxlength="80" autocomplete="off"></div>
+      <div class="f"><label for="edCNom">Dueño o encargado</label><input id="edCNom" maxlength="80" autocomplete="off"></div>
       <div class="f"><label for="edCDir">Dirección</label><input id="edCDir" maxlength="160" autocomplete="off"></div>
       <div class="f"><label for="edCTel">Celular o teléfono</label><input id="edCTel" inputmode="tel" maxlength="10" autocomplete="off"></div>
     </fieldset>
@@ -168,8 +189,28 @@
     <p class="err" id="eEd" role="alert"></p>
   </form>
 </dialog>
+
+<dialog id="dCerrar" aria-labelledby="crTit">
+  <h2 id="crTit">¿Cerrar la jornada de hoy?</h2>
+  <p class="aviso-cierre">Al cerrarla ya no podrás agregar ni editar pedidos ni cambiar el arqueo. Para volver a abrirla necesitarás la autorización del conductor.</p>
+  <p class="mute fs14" id="crRes"></p>
+  <div class="dos"><button type="button" id="crNo">Cancelar</button><button class="pri" type="button" id="crSi">Sí, cerrar jornada</button></div>
+  <p class="err" id="eCr" role="alert"></p>
+</dialog>
+
+<dialog id="dJor" aria-labelledby="djTit">
+  <h2 id="djTit">Tu jornada de hoy</h2>
+  <p id="djTxt"></p>
+  <div id="djAbierta"><button class="pri ancho" type="button" id="djSeguir">Continuar con la jornada</button></div>
+  <form id="fReab" class="hidden" autocomplete="off">
+    <div class="f"><label for="raCod" id="raL">Código de 4 dígitos del conductor</label><input id="raCod" inputmode="numeric" maxlength="4" autocomplete="off"></div>
+    <p class="mute fs14" id="raInfo"></p>
+    <div class="dos"><button type="button" id="raVer">Solo ver</button><button class="pri" type="submit" id="raOk">Reabrir y continuar</button></div>
+    <p class="err" id="eRa" role="alert"></p>
+  </form>
+</dialog>
 </main>
 
-<script src="assets/js/app.js?v=15"></script>
+<script src="assets/js/app.js?v=16"></script>
 </body>
 </html>

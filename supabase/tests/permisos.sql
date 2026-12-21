@@ -170,6 +170,9 @@ select pg_temp.sin_escritura('El visitante NO borra el historial de cambios', 'd
 select pg_temp.sin_escritura('El visitante NO reabre jornadas cerradas', 'update public.jornadas set cerrada = false');
 select pg_temp.sin_escritura('El visitante NO agrega billeteras', 'insert into public.metodos_pago (nombre, orden) values (''PRUEBA-BILLETERA'', 99)');
 select pg_temp.sin_escritura('El visitante NO borra billeteras', 'delete from public.metodos_pago');
+select pg_temp.sin_lectura('El visitante NO lee las facturas de las rutas', 'select count(*) from public.facturas');
+select pg_temp.sin_escritura('El visitante NO cambia el valor de las facturas', 'update public.facturas set valor = 1');
+select pg_temp.sin_escritura('El visitante NO borra facturas', 'delete from public.facturas');
 
 -- ----- Capa 2: las funciones de la app
 select pg_temp.salir();
@@ -225,6 +228,19 @@ select pg_temp.debe_fallar('Un teléfono de cliente con pocos dígitos NO se ace
   'select public.agregar_pedido((select token from tk where quien = ''A''), ''PRUEBA-4'', 12000, ''Efectivo'', null, ''{"telefono":"123"}'')');
 select pg_temp.debe_fallar('El visitante NO llama la función interna que limpia los datos del cliente',
   'select public._cliente(''{}''::jsonb)');
+-- Facturas de la ruta (migración facturas_de_la_ruta, 21-12-2026).
+select pg_temp.con_permiso('El conductor A carga una factura de su ruta',
+  'select public.agregar_factura((select token from tk where quien = ''A''), ''PRUEBA-F1'', 85642, ''{"negocio":"Tienda Prueba","nombre":"Encargado Prueba"}'')');
+select pg_temp.debe_fallar('Una factura repetida NO se carga (se deja la primera)',
+  'select public.agregar_factura((select token from tk where quien = ''A''), ''PRUEBA-F1'', 1000)');
+select pg_temp.debe_fallar('El conductor B (sin jornada en esa ruta) NO carga facturas',
+  'select public.agregar_factura((select token from tk where quien = ''B''), ''PRUEBA-F2'', 1000)');
+select pg_temp.con_permiso('El conductor A registra el pedido solo con el número de la factura',
+  'select public.agregar_pedido((select token from tk where quien = ''A''), ''PRUEBA-F1'', 1, ''Efectivo'')');
+select pg_temp.debe_fallar('El mismo número de pedido NO se registra dos veces en la ruta',
+  'select public.agregar_pedido((select token from tk where quien = ''A''), ''PRUEBA-F1'', 85642, ''Efectivo'')');
+select pg_temp.debe_fallar('El visitante NO llama la función interna de facturas',
+  'select public._facturas_json(null::public.jornadas)');
 
 select pg_temp.salir();
 create temp table ids on commit drop as
@@ -247,6 +263,20 @@ select 'El historial de B no muestra jornadas de A',
 insert into r (prueba, resultado, detalle)
 select 'El conductor A sí ve su jornada',
   case when public.ver_jornada((select token from tk where quien = 'A'), (select jornada from ids)) ? 'pedidos' then 'OK' else 'FALLA' end, '';
+insert into r (prueba, resultado, detalle)
+select 'El pedido toma el valor de la factura, no el que manda la página',
+  case when (select (p->>'valor')::bigint from jsonb_array_elements(public.estado((select token from tk where quien = 'A'))->'jornada'->'pedidos') p
+    where p->>'numero' = 'PRUEBA-F1') = 85642 then 'OK' else 'FALLA' end, '';
+-- Reabrir la jornada con autorización del conductor (el conductor con su PIN).
+select pg_temp.con_permiso('El conductor A cierra su jornada', 'select public.cerrar_jornada((select token from tk where quien = ''A''))');
+insert into r (prueba, resultado, detalle)
+select 'Con un PIN equivocado NO se reabre la jornada',
+  case when public.reabrir_jornada((select token from tk where quien = 'A'), '0000') ? 'error' then 'OK' else 'FALLA' end, '';
+select pg_temp.debe_fallar('El conductor B NO reabre jornadas ajenas (solo la suya)',
+  'select public.reabrir_jornada((select token from tk where quien = ''B''), ''5678'')');
+insert into r (prueba, resultado, detalle)
+select 'Con su PIN el conductor A reabre su jornada',
+  case when public.reabrir_jornada((select token from tk where quien = 'A'), '1234')->'jornada'->>'cerrada' = 'false' then 'OK' else 'FALLA' end, '';
 
 select pg_temp.con_permiso('El conductor A cierra sesión', 'select public.salir((select token from tk where quien = ''A''))');
 select pg_temp.debe_fallar('Después de cerrar sesión, ese token ya no sirve',
