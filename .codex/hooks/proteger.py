@@ -32,7 +32,7 @@ CARPETAS_MIGRACIONES = ("supabase/migrations/", "supabase/migraciones/")
 #   "index.html": "Viene de Wix; los textos van en scripts/textos_sitio.py.",
 #   "404.html": "No se modifica (decisión del usuario).",
 ARCHIVOS = {
-    # [PENDIENTE DE CONFIGURAR]
+    "agents.md": "Es copia de CLAUDE.md para Codex: cambia CLAUDE.md y ejecuta scripts/sincronizar-agentes.ps1 (o .sh).",
 }
 
 # Grupos de archivos que no se editan a mano (expresión regular sobre la ruta en minúsculas).
@@ -40,7 +40,9 @@ ARCHIVOS = {
 #   (r"logos/.*", "Originales del logo; las versiones optimizadas están en public/img/."),
 #   (r".*\.docx", "Documentos internos; no se modifican sin pedido del usuario."),
 PATRONES = [
-    # [PENDIENTE DE CONFIGURAR]
+    (r"assets/vendor/.*", "Librerías de terceros (xlsx…): no se editan; se reemplazan por la versión oficial nueva."),
+    (r"assets/fonts/.*", "Archivos de letras originales (Inter, Inter Tight): no se editan."),
+    (r"conversaciones/.*", "Historial de sesiones que se genera solo después de cada respuesta."),
 ]
 
 

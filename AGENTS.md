@@ -29,21 +29,34 @@ Una vez que yo responda, propone cómo quedaría la **Sección 2** y espera mi c
 ---
 
 ## 2. CONTEXTO DEL PROYECTO ACTUAL
-- **Nombre del Proyecto:** [PENDIENTE DE CONFIGURAR]
-- **Propósito:** [PENDIENTE DE CONFIGURAR]
-- **Público:** [PENDIENTE DE CONFIGURAR]
-- **Dominio:** [PENDIENTE DE CONFIGURAR]
-- **Repositorio:** [PENDIENTE DE CONFIGURAR] (GitHub, rama `main` = producción)
-- **Stack:** [PENDIENTE DE CONFIGURAR]
-  - Base de la plantilla (cambiar si se eligió otro stack): páginas HTML/CSS estáticas + JavaScript propio en `public/js/`, estilos en `public/css/`; publicación en Cloudflare Pages (cada envío a `main` se publica solo; comando `bash scripts/build-site.sh`, salida `dist`); base de datos y cuentas en Supabase; correos con Brevo.
+- **Nombre del Proyecto:** rutas (nombre visible de la app: «Rutas de Reparto»; antes «Cuentas de la ruta»).
+- **Propósito:** registrar y seguir los repartos de pedidos de cada jornada: pedidos con los datos del cliente, valores, métodos de pago, arqueo de caja y ubicación en vivo de quienes reparten.
+- **Público:** conductores y auxiliares de reparto (se registran solos) y administradores (permiso que solo se da en la base).
+- **Dominio:** `rutas-de-reparto.vercel.app` (la anterior `cuentas-ruta.vercel.app` redirige a esta). Dominio propio: por definir con el usuario.
+- **Repositorio:** https://github.com/Yoryis6/rutas (GitHub, rama `main` = producción)
+- **Stack (confirmado el 21-12-2026):** HTML/CSS/JS estático + Supabase + **Vercel** (se queda en Vercel porque ya funciona ahí; no se usa Cloudflare Pages).
+  - Página única `index.html`; código propio en `assets/js/`, estilos en `assets/css/`, letras en `assets/fonts/`, librerías guardadas en el sitio en `assets/vendor/`. **No se usa la carpeta `public/`**: Vercel no la publica en un sitio sin compilación (el 20-12-2026 la app quedó en blanco por eso).
+  - Publicación: Vercel (proyecto `rutas`) compila con `bash scripts/build-site.sh` y publica `dist/`; las cabeceras y la CSP están en `vercel.json` (no hay `_headers`).
+  - Base de datos: Supabase, proyecto `rutas` (referencia `jynblbunspdkfjdxgjme`). **No usa las cuentas de Supabase (Auth):** el ingreso es con cédula + PIN y un token propio (tabla `tokens`); todas las tablas tienen RLS sin políticas y sin permisos para `anon`, y todo pasa por funciones `security definer` que revisan el token.
+  - Mapa (por construir): Leaflet + OpenStreetMap, con la librería guardada en `assets/vendor/`; las teselas de OpenStreetMap se suman a `img-src` de la CSP y `geolocation=(self)` a la Permissions-Policy.
+  - Correos: la app no envía correos por ahora.
   - **Mantenimiento automático** (`.github/workflows/mantenimiento.yml`, guía en `docs/mantenimiento.md`): en cada envío a `main` revisa el HTML compilado, enlaces, pruebas de Python, seguridad del código (Semgrep), claves filtradas (Gitleaks) y librerías (Retire.js); cada lunes y a mano, además, el sitio en vivo (Lighthouse con mínimos en `lighthouserc.json`, cabeceras, TLS, OWASP ZAP), `supabase/tests/permisos.sql` contra la base real y un respaldo cifrado. El ataque activo de ZAP solo corre a mano. Necesita en GitHub las variables `SITIO_URL`, `DOMINIO_RAIZ` y `PAGINAS_PRIVADAS`, y los secretos `SUPABASE_DB_URL` (cadena «Session pooler») y `RESPALDO_CLAVE`.
-- **Reglas de Negocio Críticas:** [PENDIENTE DE CONFIGURAR]
-  - Acción principal (CTA) del visitante: [PENDIENTE DE CONFIGURAR]
+- **Reglas de Negocio Críticas (confirmadas el 21-12-2026):**
+  1. Cada persona se registra como **conductor** o **auxiliar**. El **administrador** es un permiso (`usuarios.es_admin`) que solo se da en la base; nadie se lo puede dar desde la página.
+  2. Ingreso con cédula + PIN de 4 dígitos; 5 intentos fallidos bloquean la cuenta 10 minutos.
+  3. **Jornada** diaria con ruta, placa y auxiliar. Un conductor por ruta y día.
+  4. **Pedido:** número de ruta, datos del cliente (nombre, dirección, celular o teléfono), valor y método de pago. Hoy guarda número, valor y método; los datos del cliente están por construir (migración nueva).
+  5. **Pagos:** solo se anota el método (efectivo, billeteras de la tabla `metodos_pago` o mixto). **No hay pasarela de pagos.**
+  6. Editar un pedido del auxiliar por segunda vez exige el código de 4 dígitos del conductor (cambia cada 30 s). Una jornada cerrada solo la puede cambiar el administrador.
+  7. Cierre de jornada con **arqueo** de efectivo y exportación a Excel.
+  8. Cada uno ve solo lo suyo; el conductor ve a su auxiliar en vivo; el administrador ve todas las jornadas.
+  9. **Mapa en vivo (por construir):** cada conductor y auxiliar ve su propia posición GPS; el **administrador ve a todos en vivo** en un mapa. La ubicación se comparte solo mientras la jornada está abierta; cada uno solo puede enviar la suya y solo el administrador lee las de todos (lo asegura la base). La primera vez se pide autorización explicando para qué (Ley 1581). Las posiciones viejas se borran solas (cuántos días: por definir con el usuario).
+  - Acción principal (CTA): registrar el pedido entregado con su valor y método de pago, y cerrar la jornada con el arqueo cuadrado.
 - **Estilo Visual:**
-  - Paleta: [PENDIENTE DE CONFIGURAR] (cuando se defina, no cambiarla sin permiso del usuario).
-  - Tipografías: [PENDIENTE DE CONFIGURAR] (con licencia libre, alojadas en el propio sitio).
-  - Sitios de referencia: [PENDIENTE DE CONFIGURAR]
-- **Nivel de Guía:** [PENDIENTE DE CONFIGURAR] (por defecto: paso a paso, sin asumir conocimientos previos; ver sección 3).
+  - Paleta (la del sitio actual, con modo claro y oscuro): fondo `#f4f5f7` / `#0f1113`, panel `#ffffff` / `#1a1d20`, texto `#121417` / `#f1f3f5`, texto suave `#6b7280` / `#9aa1a9`, líneas `#e4e7eb` / `#2a2f34`, rosado `#da0081`, verde `#0b6b3a` / `#4fd08a`, rojo `#e5484d` (cuando se defina, no cambiarla sin permiso del usuario).
+  - Tipografías: Inter Tight (títulos) e Inter (texto), con licencia libre, alojadas en `assets/fonts/`.
+  - Sitios de referencia: el de Supernova (`www.supernovadn.com.co`), para tomar su paleta y tipografía. El 21-12-2026 estaba caído; cuando cargue se revisa con el usuario si se ajusta la paleta.
+- **Nivel de Guía:** siempre paso a paso, sin asumir conocimientos previos (ver sección 3). Confirmado por el usuario el 21-12-2026.
 
 ---
 
@@ -69,14 +82,30 @@ Una vez que yo responda, propone cómo quedaría la **Sección 2** y espera mi c
 - **Antes del commit:** mostrar al usuario la lista de archivos cambiados y lo que hace cada cambio; trabajar en una rama aparte cuando el cambio es grande.
 - **Archivos del mantenimiento (`.github/workflows/`):** se entregan completos y ya corregidos (no fragmentos para pegar a mano), y se validan antes.
 - **Mismo nivel de seguridad que TYGUAS (20/12/2026, decisión del usuario: aplica a todo proyecto nuevo):** al publicar se activan los dos flujos (`mantenimiento.yml` y `mantenimiento-complementario.yml`), con las acciones fijadas por huella y Dependabot; accesibilidad con `scripts/accesibilidad.cjs` (axe-core, WCAG 2.2 AA, 0 violaciones); revisión rápida de la base (tablas sin RLS, permisos peligrosos de `anon`, reglas abiertas) + `permisos.sql` + respaldo cifrado cada lunes; y en el dominio SPF (el del servicio de correo que se use; `v=spf1 -all` solo si el dominio no envía correos), DMARC (empezar en `p=none` con `rua` y subir a `p=quarantine` tras 2–4 semanas), CAA (los que pida el servicio de publicación: en Cloudflare Pages, `letsencrypt.org`, `pki.goog; cansignhttpexchanges=yes` y `ssl.com`, con `issue` e `issuewild`) y DNSSEC si el registrador lo permite. Los cambios de dominio, Cloudflare, Supabase o GitHub los hace el usuario después de ver qué se cambia. Cada corrida completa se anota en la bitácora de `docs/mantenimiento.md`.
-- **Pendientes:** [PENDIENTE DE CONFIGURAR]
+- **Pendientes:**
+  - Aplicar en Supabase la migración `20261221130000_cerrar_metodos_pago.sql` (quita a `anon` y `authenticated` los permisos de `metodos_pago`, incluido `TRUNCATE`) cuando el usuario lo apruebe, y correr `permisos.sql` con todo en OK.
+  - Fase 3: datos del cliente en el pedido (migración nueva), mapa en vivo con GPS y panel del administrador con todos en el mapa.
+  - Dominio propio (por definir con el usuario); al tenerlo, actualizar `Canonical` en `.well-known/security.txt`, `vercel.json` y `docs/mantenimiento.md`.
+  - Paleta de Supernova cuando su sitio cargue.
 
 ---
 
 ## 2.2 REGLAS PARA NO ROMPER LO QUE YA FUNCIONA (aprendido en la iglesia)
 - Antes de cambiar algo, revisar qué más lo usa (`git grep`) y qué de la **lista de regresión** podría afectar.
-- **Lista de regresión** (llenar a medida que el proyecto crece; todo esto debe seguir funcionando después de cada cambio): [PENDIENTE DE CONFIGURAR] (ejemplos: el menú abre en celular, los formularios envían y confirman, el inicio de sesión, el panel, los datos en vivo).
+- **Lista de regresión** (llenar a medida que el proyecto crece; todo esto debe seguir funcionando después de cada cambio):
+  1. Registrarse como conductor o auxiliar, ingresar con cédula + PIN y salir.
+  2. Iniciar la jornada (ruta, placa, auxiliar) y que el auxiliar quede enlazado al conductor de su ruta.
+  3. Agregar pedidos y productos especiales con efectivo, billeteras y pago mixto; los totales cuadran.
+  4. Editar y anular pedidos; el auxiliar necesita el código del conductor desde la segunda edición.
+  5. El conductor ve al auxiliar en vivo.
+  6. Arqueo de efectivo, «Exportar a Excel» y «Cerrar jornada».
+  7. Historial de jornadas con filtros; el administrador alterna entre «Mis jornadas» y «Todas» y puede reabrir una jornada.
+  8. Todo se ve bien en celular y en modo claro y oscuro, sin errores de CSP en la consola.
 - **Decisiones del usuario:** se anotan aquí con fecha y no se revierten sin su permiso.
+  - 21-12-2026: se queda en **Vercel** (no Cloudflare Pages), con la misma base de Supabase (proyecto `rutas`).
+  - 21-12-2026: el **administrador ve a todos los conductores y auxiliares en vivo en el mapa**; cada uno ve su propia posición.
+  - 21-12-2026: mientras el sitio de Supernova esté caído se usa la paleta actual; se puede rediseñar después.
+  - 21-12-2026: los pagos solo registran el método; no habrá pasarela de pagos.
 
 ---
 

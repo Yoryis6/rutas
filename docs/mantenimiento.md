@@ -7,12 +7,12 @@ GitHub Actions con `.github/workflows/mantenimiento.yml`; lo manual se anota en 
 
 | Parte | Dónde está |
 |---|---|
-| Dominio | [PENDIENTE DE CONFIGURAR] (registrador y renovación automática) |
-| Código | [PENDIENTE DE CONFIGURAR] (repositorio). Rama `main` = producción |
-| Publicación | [PENDIENTE DE CONFIGURAR] (Cloudflare Pages con `bash scripts/build-site.sh`, o Vercel con `npm run build`) → carpeta `dist` |
-| Base de datos y cuentas | [PENDIENTE DE CONFIGURAR] (proyecto de Supabase) |
-| Correos | [PENDIENTE DE CONFIGURAR] |
-| Responsable | [PENDIENTE DE CONFIGURAR] |
+| Dominio | `rutas-de-reparto.vercel.app` (dirección de Vercel; `cuentas-ruta.vercel.app` redirige a ella). Dominio propio: por definir con el usuario |
+| Código | https://github.com/Yoryis6/rutas. Rama `main` = producción |
+| Publicación | Vercel, proyecto `rutas`, con `bash scripts/build-site.sh` → carpeta `dist`. Cabeceras y CSP en `vercel.json` |
+| Base de datos y cuentas | Supabase, proyecto `rutas` (referencia `jynblbunspdkfjdxgjme`). Cuentas propias con cédula + PIN (no usa Supabase Auth) |
+| Correos | La app no envía correos |
+| Responsable | Diomedes Padilla |
 
 ## 2. Reglas
 
