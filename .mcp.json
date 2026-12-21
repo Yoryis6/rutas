@@ -1,0 +1,30 @@
+{
+  "mcpServers": {
+    "pensamiento-secuencial": {
+      "command": "cmd",
+      "args": [
+        "/c",
+        "npx",
+        "-y",
+        "@modelcontextprotocol/server-sequential-thinking@2.2.1"
+      ]
+    },
+    "git": {
+      "command": "uvx",
+      "args": [
+        "mcp-server-git@2026.12.11"
+      ]
+    },
+    "serena": {
+      "command": "serena",
+      "args": [
+        "start-mcp-server",
+        "--context",
+        "claude-code",
+        "--project-from-cwd",
+        "--agent-interface",
+        "tools"
+      ]
+    }
+  }
+}

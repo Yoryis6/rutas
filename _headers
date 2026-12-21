@@ -1,0 +1,79 @@
+# Cabeceras para Cloudflare Pages (Netlify usa el mismo formato). Reglas iguales a TYGUAS e
+# Infinity Systems (2026-12-20).
+# Content-Security-Policy (CSP): el navegador solo ejecuta scripts de este mismo sitio, solo carga
+# imágenes y videos propios y solo se conecta a los servicios listados en connect-src. Si alguien
+# lograra inyectar código en un campo de texto, no se ejecutaría. Si se agrega un servicio externo
+# nuevo (mapas, analítica, chat, formularios, imágenes de Supabase Storage…), hay que sumarlo aquí
+# o el navegador lo bloqueará.
+# [PENDIENTE DE CONFIGURAR]: cambiar TU-PROYECTO por la referencia de Supabase (o quitar esas
+# direcciones si el proyecto no usa Supabase).
+# - style-src sin 'unsafe-inline': los estilos van en archivos .css (lo que el JavaScript cambia con
+#   element.style sí está permitido). Solo si el sitio viene exportado de una herramienta que escribe
+#   estilos dentro del HTML (Wix, por ejemplo) se agrega 'unsafe-inline', y se anota en
+#   docs/mantenimiento.md («Falsos positivos»), como en Infinity Systems.
+# - COOP same-origin: los enlaces externos abren con rel="noopener"; el ingreso con Google o
+#   Microsoft por redirección no se afecta. Sin COEP a propósito (bloquearía imágenes de Supabase).
+# - Permissions-Policy sin interest-cohort: Chrome retiró esa función y la marca como error.
+# - no-transform: si el DNS del dominio está en Cloudflare (proxy naranja), Cloudflare inyecta un
+#   script de «detecciones de JavaScript» que la CSP bloquea y deja errores en la consola; con
+#   no-transform no lo inserta. Va en /* y los archivos con caché propia lo quitan con «! » y ponen
+#   el suyo (dos Cache-Control se juntarían).
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Cross-Origin-Opener-Policy: same-origin
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self' https://TU-PROYECTO.supabase.co wss://TU-PROYECTO.supabase.co; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests
+
+# Archivos que no cambian de nombre: caché corta para que los cambios se vean pronto.
+/public/js/*
+  ! Cache-Control
+  Cache-Control: public, max-age=3600
+
+/public/css/*
+  ! Cache-Control
+  Cache-Control: public, max-age=3600
+
+# Fuentes e imágenes: caché larga.
+/public/fonts/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+/public/img/*
+  ! Cache-Control
+  Cache-Control: public, max-age=2592000
+
+# Páginas privadas: fuera de los buscadores y sin guardarse en el navegador (así, después de
+# cerrar sesión, la flecha «atrás» no muestra datos). Una entrada con y otra sin «.html».
+# Ajustar a las páginas privadas del proyecto y a la variable PAGINAS_PRIVADAS de GitHub.
+/panel
+  X-Robots-Tag: noindex, nofollow
+  ! Cache-Control
+  Cache-Control: no-store, no-transform
+
+/panel.html
+  X-Robots-Tag: noindex, nofollow
+  ! Cache-Control
+  Cache-Control: no-store, no-transform
+
+/mi-cuenta
+  X-Robots-Tag: noindex, nofollow
+  ! Cache-Control
+  Cache-Control: no-store, no-transform
+
+/mi-cuenta.html
+  X-Robots-Tag: noindex, nofollow
+  ! Cache-Control
+  Cache-Control: no-store, no-transform
+
+# Dirección provisional (TU-PROYECTO.pages.dev) y sus vistas previas: sin noindex Google puede
+# tomarlas como copia del sitio. [PENDIENTE DE CONFIGURAR]: nombre del proyecto en Cloudflare.
+https://TU-PROYECTO.pages.dev/*
+  X-Robots-Tag: noindex
+
+https://:version.TU-PROYECTO.pages.dev/*
+  X-Robots-Tag: noindex

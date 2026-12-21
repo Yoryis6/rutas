@@ -1,0 +1,127 @@
+# Plan de mantenimiento
+
+Este documento dice qué se revisa en el sitio, cada cuánto y cómo. Lo automático lo hace
+GitHub Actions con `.github/workflows/mantenimiento.yml`; lo manual se anota en la bitácora del final.
+
+## 1. Ficha del sitio
+
+| Parte | Dónde está |
+|---|---|
+| Dominio | [PENDIENTE DE CONFIGURAR] (registrador y renovación automática) |
+| Código | [PENDIENTE DE CONFIGURAR] (repositorio). Rama `main` = producción |
+| Publicación | [PENDIENTE DE CONFIGURAR] (Cloudflare Pages con `bash scripts/build-site.sh`, o Vercel con `npm run build`) → carpeta `dist` |
+| Base de datos y cuentas | [PENDIENTE DE CONFIGURAR] (proyecto de Supabase) |
+| Correos | [PENDIENTE DE CONFIGURAR] |
+| Responsable | [PENDIENTE DE CONFIGURAR] |
+
+## 2. Reglas
+
+1. Para cambios grandes: rama nueva → solicitud de cambio → revisión → unir a `main`.
+2. Cada commit dice en español qué cambió y por qué.
+3. Antes de una migración en la base de datos, ejecutar el respaldo a mano (sección 5).
+4. Claves solo en los secretos de Supabase, del servicio de correo y de GitHub. En el HTML solo la clave pública.
+5. Toda tabla nueva lleva RLS y se agrega su prueba en `supabase/tests/permisos.sql`.
+6. Si se agrega un servicio externo, se suma a la CSP de `_headers`.
+7. Si una publicación falla, se vuelve a la anterior: Cloudflare Pages (Deployments → la anterior → Rollback) o Vercel (Deployments → la anterior → Promote to Production).
+8. Todo cambio respeta `CLAUDE.md` y `AGENTS.md`.
+
+## 3. Qué hace el proceso automático
+
+| Revisión | Cuándo | Qué hace |
+|---|---|---|
+| HTML y enlaces | Cada envío a `main` | Compila el sitio (`npm run build` si hay `package.json`; si no, `scripts/build-site.sh`), valida las páginas y busca enlaces rotos |
+| Pruebas de Python | Cada envío | Ejecuta `tests/` (si hay pruebas) |
+| Código (sombrero blanco) | Cada envío | Semgrep: OWASP Top 10, JavaScript, Python y secretos |
+| Claves filtradas | Cada envío | Gitleaks revisa todo el historial |
+| Librerías | Cada envío | Retire.js revisa el sitio compilado y `npm audit` las dependencias (si hay `package-lock.json`) |
+| Rendimiento | Lunes | Lighthouse en Inicio y en `PAGINAS_LIGHTHOUSE`, 3 veces cada una. Mínimos en `lighthouserc.json` |
+| Cabeceras (sombrero gris) | Lunes | CSP, HSTS, marcos, `no-store` y `noindex` de `PAGINAS_PRIVADAS`, security.txt, redirecciones a `SITIO_URL` |
+| TLS | Lunes | Informe del cifrado (no bloquea) |
+| Intrusión pasiva | Lunes | OWASP ZAP observa el sitio sin atacarlo; detienen el proceso solo las reglas marcadas FAIL en `.zap/reglas.tsv` |
+| Base de datos (sombrero negro) | Lunes | Revisión rápida de RLS y permisos de visitantes, y luego `supabase/tests/permisos.sql` contra la base real (se deshace solo). Si el SQL falla o alguna prueba sale en FALLA, sale en rojo |
+| Respaldo | Lunes | Esquema y datos de Supabase, cifrados, guardados 30 días |
+| Intrusión activa | Solo a mano | OWASP ZAP ataca el sitio (llena formularios con datos de prueba) |
+| Auditoría | Siempre | Resumen de todo; si algo falla en lunes o a mano, abre una incidencia |
+
+Dependabot (`.github/dependabot.yml`) propone cada mes versiones nuevas de las acciones de GitHub.
+
+## 4. Configuración (una sola vez)
+
+En PowerShell, dentro de la carpeta del proyecto (cambia los valores de ejemplo):
+
+```powershell
+winget install --id GitHub.cli -e
+gh auth login
+gh variable set SITIO_URL --body "https://www.midominio.com"
+gh variable set DOMINIO_RAIZ --body "midominio.com"
+gh variable set PAGINAS_PRIVADAS --body "panel mi-cuenta"
+gh variable set PAGINAS_LIGHTHOUSE --body "soporte nosotros"
+gh secret set SUPABASE_DB_URL
+gh secret set RESPALDO_CLAVE
+```
+
+- `SUPABASE_DB_URL`: en Supabase → botón **Connect** → cadena **Session pooler** (no la directa:
+  los servidores de GitHub no tienen IPv6). Reemplaza `[YOUR-PASSWORD]` por la contraseña de la base.
+- `RESPALDO_CLAVE`: una frase larga inventada por ti. Guárdala en tu gestor de contraseñas:
+  sin ella no se pueden abrir los respaldos.
+- Mientras el sitio no esté publicado, no crees `SITIO_URL`: las revisiones del sitio en vivo se saltan solas.
+
+## 5. Comandos del día a día
+
+```powershell
+# Ejecutar todo ahora (incluye sitio en vivo, permisos y respaldo)
+gh workflow run "Mantenimiento automatico"
+
+# Ataque simulado completo (mensual, en horas de poco tráfico)
+gh workflow run "Mantenimiento automatico" -f escaneo_activo=true
+
+# Ver las últimas ejecuciones y abrir la más reciente
+gh run list --workflow "Mantenimiento automatico" --limit 5
+gh run view --web
+
+# Ver incidencias abiertas por la auditoría
+gh issue list
+
+# Descargar y abrir un respaldo (pide la RESPALDO_CLAVE)
+gh run download --name respaldo-NUMERO
+gpg -d respaldo.tar.gz.gpg > respaldo.tar.gz
+tar -xzf respaldo.tar.gz
+```
+
+Después de un ataque simulado, borra en la base de datos los registros de prueba que haya creado ZAP.
+
+## 6. Tareas manuales
+
+| Frecuencia | Tarea |
+|---|---|
+| Semanal | Revisar incidencias abiertas por la auditoría y corregirlas |
+| Mensual | Ataque simulado completo (sección 5) y limpieza de datos de prueba |
+| Mensual | Supabase → Advisors → Security y Performance |
+| Mensual | Unir las solicitudes de cambio de Dependabot |
+| Mensual | Descargar un respaldo y guardarlo fuera de GitHub (disco externo o nube personal) |
+| Mensual | Autenticación en dos pasos activa en GitHub, Cloudflare, Supabase, registrador del dominio, correo |
+| Trimestral | Pruebas manuales de `docs/pruebas-seguridad.md` |
+| Trimestral | Restaurar un respaldo en un proyecto de prueba para confirmar que sirve |
+| Trimestral | Revisar colaboradores y miembros de cada cuenta; cambiar contraseñas críticas |
+| Anual | Confirmar la renovación del dominio |
+| Anual | Cambiar la fecha `Expires` de `.well-known/security.txt` |
+| Anual | Revisar la política de privacidad y tratamiento de datos (Ley 1581 de 2012 en Colombia) |
+
+## 7. Falsos positivos revisados
+
+Una revisión estricta también marca cosas que no son problemas. Cada excepción se revisa a mano,
+se anota aquí y se configura en el archivo indicado. **Nunca se agrega una excepción sin revisarla.**
+
+| Herramienta | Qué marca | Por qué no es un problema | Dónde se excluye |
+|---|---|---|---|
+| Gitleaks | `sb_publishable_…` | Es la clave **pública** de Supabase, hecha para el navegador. La secreta sí se detecta | `.gitleaks.toml` |
+| axe-core (`scripts/accesibilidad.cjs`) | Avisos «por revisar» (`incomplete`): contraste de texto sobre fotos, videos o fondos | axe no puede medir el contraste encima de una imagen o un video y pide revisarlo a mano; solo las violaciones cuentan como error. Se revisan a mano cada trimestre (teclado y lector de pantalla) | `scripts/accesibilidad.cjs` (los lista como aviso) |
+| Semgrep | `puppeteer-goto-injection` en `scripts/accesibilidad.cjs` | El script solo abre direcciones del servidor local de la prueba (`http://localhost:8099/<página>.html`) y rechaza cualquier otra antes de abrirla | Comentario `nosemgrep` en esa única línea |
+| OWASP ZAP | «Cross-Origin-Embedder-Policy Header Missing» (COEP) | COEP `require-corp` bloquearía las imágenes y videos de otros dominios (Supabase Storage) que no envían `Cross-Origin-Resource-Policy` | No se agrega (aviso de ZAP, no bloquea) |
+| | | | |
+
+## 8. Bitácora
+
+| Fecha | Tarea | Resultado | Acción tomada |
+|---|---|---|---|
+| | | | |

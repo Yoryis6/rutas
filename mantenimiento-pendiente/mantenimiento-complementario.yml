@@ -1,0 +1,237 @@
+name: Mantenimiento complementario
+
+# Complemento de mantenimiento.yml según la «Guía de pruebas y mantenimiento de sitios web»
+# (2026-12-20). No reemplaza ni cambia mantenimiento.yml: agrega lo que faltaba.
+#
+#   En cada envío a main y en cada solicitud de cambio:
+#     - accesibilidad   axe-core (WCAG 2.2 AA, scripts/accesibilidad.cjs) sobre el sitio compilado
+#     - buscadores      título, descripción, idioma y dirección canónica de cada página,
+#                       robots.txt y sitemap.xml
+#     - pruebas_js      npm test (si package.json tiene el script "test")
+#   Cada lunes y a mano (necesita SITIO_URL):
+#     - dominio         certificado (vence en más de 21 días), vencimiento del dominio,
+#                       SPF, DMARC, CAA, DNSSEC y dirección provisional redirigida
+#   Cada día (necesita SITIO_URL):
+#     - vigilancia      el sitio responde, y Supabase recibe actividad para que no se pause
+#
+# Variables nuevas (opcionales) en GitHub → Settings → Secrets and variables → Actions → Variables:
+#   SITIO_PROVISIONAL     dirección provisional, por ejemplo https://misitio.pages.dev
+#   SUPABASE_URL          https://XXXX.supabase.co
+#   SUPABASE_PUBLICA      clave pública de Supabase (sb_publishable_…); es pública, no es secreta
+#   A11Y_MAX_ERRORES      errores de accesibilidad tolerados mientras se corrigen (por defecto 0)
+#   PAGINAS_PRIVADAS      (ya existe) páginas que no se revisan para buscadores
+# Si algo falla en lunes, a diario o a mano, se abre una incidencia en GitHub.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "15 11 * * 1"   # lunes 6:15 a. m. hora Colombia: dominio
+    - cron: "40 12 * * *"   # todos los días 7:40 a. m. hora Colombia: vigilancia
+  workflow_dispatch:
+
+# Solo lectura para todos los trabajos; el permiso de crear incidencias lo tiene únicamente «aviso»
+# (igual que mantenimiento.yml: los trabajos que ejecutan herramientas de terceros no lo necesitan).
+permissions:
+  contents: read
+
+concurrency:
+  group: complementario-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+env:
+  CARPETA_SITIO: "dist"
+
+jobs:
+  # ================= EN CADA CAMBIO =================
+  accesibilidad:
+    name: Accesibilidad (WCAG 2.2 AA)
+    if: github.event_name == 'push' || github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Compilar el sitio (igual que al publicar)
+        run: |
+          if [ -f package.json ]; then npm ci && npm run build; else bash scripts/build-site.sh; fi
+      # axe-core directo (scripts/accesibilidad.cjs) y no pa11y-ci: pa11y cuenta como error lo que
+      # axe deja «por revisar» (texto sobre foto o video, donde no puede medir el contraste) y daba
+      # 35 errores falsos. Aquí cuentan solo las violaciones; lo «por revisar» se lista como aviso.
+      # Es más estricto que antes: WCAG 2.2 AA completo (pa11y usaba solo 2.0), celular y computador,
+      # y con «reducir movimiento» para que se revisen también las secciones que aparecen al bajar
+      # (2026-12-20, mostrado al usuario).
+      - name: Revisar cada página (axe, WCAG 2.2 AA)
+        env:
+          MAX: ${{ vars.A11Y_MAX_ERRORES || '0' }}
+        run: |
+          shopt -s nullglob
+          npm install --no-save --prefix /tmp/a11y puppeteer@26.3.0 axe-core@4.14.1
+          cd "$CARPETA_SITIO"
+          paginas=(*.html)
+          if [ ${#paginas[@]} -eq 0 ]; then echo "Todavía no hay páginas"; exit 0; fi
+          npx --yes http-server@14.1.1 . -p 8099 -s -c-1 &
+          for i in $(seq 1 30); do curl -s -o /dev/null http://localhost:8099/ && break; sleep 1; done
+          urls=$(for p in "${paginas[@]}"; do printf 'http://localhost:8099/%s ' "$p"; done)
+          NODE_PATH=/tmp/a11y/node_modules node "$GITHUB_WORKSPACE/scripts/accesibilidad.cjs" $urls
+
+  buscadores:
+    name: Buscadores (títulos, descripciones, canónicas, robots y sitemap)
+    if: github.event_name == 'push' || github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Compilar el sitio
+        run: |
+          if [ -f package.json ]; then npm ci && npm run build; else bash scripts/build-site.sh; fi
+      - name: Revisar
+        env:
+          SITIO: ${{ vars.SITIO_URL }}
+          PRIVADAS: ${{ vars.PAGINAS_PRIVADAS }}
+        run: |
+          shopt -s nullglob
+          cd "$CARPETA_SITIO"
+          falta=0
+          [ -f robots.txt ] || { echo "::error::Falta robots.txt"; falta=1; }
+          if [ -n "$SITIO" ]; then
+            [ -f sitemap.xml ] || { echo "::error::Falta sitemap.xml"; falta=1; }
+            [ -f sitemap.xml ] && ! grep -q "${SITIO%/}" sitemap.xml && { echo "::error::sitemap.xml no usa la dirección oficial ${SITIO}"; falta=1; }
+          fi
+          for p in *.html; do
+            n="${p%.html}"
+            [ "$n" = "404" ] && continue
+            case " $PRIVADAS " in *" $n "*) continue;; esac
+            grep -qiE '<html[^>]* lang="es' "$p" || { echo "::error file=$p::Falta lang=\"es\" en <html>"; falta=1; }
+            grep -qiE '<title>[^<]{10,}</title>' "$p" || { echo "::error file=$p::Falta un título de al menos 10 caracteres"; falta=1; }
+            grep -qiE '<meta[^>]+name="description"' "$p" || { echo "::error file=$p::Falta la descripción (meta description)"; falta=1; }
+            grep -qiE '<meta[^>]+name="viewport"' "$p" || { echo "::error file=$p::Falta meta viewport (celular)"; falta=1; }
+            if [ -n "$SITIO" ]; then
+              grep -qiE "<link[^>]+rel=\"canonical\"[^>]+href=\"${SITIO%/}" "$p" \
+                || grep -qiE "<link[^>]+href=\"${SITIO%/}[^\"]*\"[^>]+rel=\"canonical\"" "$p" \
+                || { echo "::error file=$p::La dirección canónica no apunta a ${SITIO}"; falta=1; }
+            fi
+          done
+          exit $falta
+
+  pruebas_js:
+    name: Pruebas automáticas de JavaScript
+    if: github.event_name == 'push' || github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Ejecutar npm test
+        run: |
+          if [ -f package.json ] && node -e "process.exit(require('./package.json').scripts?.test ? 0 : 1)"; then
+            npm ci && npm test
+          else
+            echo "No hay script de pruebas en package.json"
+          fi
+
+  # ================= CADA LUNES =================
+  dominio:
+    name: Dominio, certificado y correo
+    if: (github.event.schedule == '15 11 * * 1' || github.event_name == 'workflow_dispatch') && vars.SITIO_URL != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Revisar
+        env:
+          SITIO: ${{ vars.SITIO_URL }}
+          RAIZ_VAR: ${{ vars.DOMINIO_RAIZ }}
+          PROVISIONAL: ${{ vars.SITIO_PROVISIONAL }}
+        run: |
+          falta=0
+          HOST=$(echo "$SITIO" | sed -E 's#https?://##; s#/.*##')
+          RAIZ="${RAIZ_VAR:-${HOST#www.}}"
+          # Certificado: debe vencer en más de 21 días.
+          fin=$(echo | openssl s_client -servername "$HOST" -connect "$HOST:443" 2>/dev/null | openssl x509 -noout -enddate | cut -d= -f2)
+          if [ -z "$fin" ]; then echo "::error::No se pudo leer el certificado de $HOST"; falta=1
+          else
+            dias=$(( ( $(date -d "$fin" +%s) - $(date +%s) ) / 86400 ))
+            echo "Certificado vence en $dias días ($fin)"
+            [ "$dias" -gt 21 ] || { echo "::error::El certificado vence en $dias días"; falta=1; }
+          fi
+          # Vencimiento del dominio (RDAP): aviso si faltan menos de 45 días.
+          venc=$(curl -sL "https://rdap.org/domain/$RAIZ" | jq -r '.events[]? | select(.eventAction=="expiration") | .eventDate' 2>/dev/null | head -1)
+          if [ -n "$venc" ]; then
+            d=$(( ( $(date -d "$venc" +%s) - $(date +%s) ) / 86400 ))
+            echo "Dominio $RAIZ vence en $d días ($venc)"
+            [ "$d" -gt 45 ] || echo "::warning::El dominio $RAIZ vence en $d días: confirmar la renovación automática"
+          else
+            echo "::notice::No se pudo consultar el vencimiento de $RAIZ (revisarlo en el registrador)"
+          fi
+          # Correo: SPF y DMARC evitan que alguien envíe correos falsos con el dominio.
+          dig +short TXT "$RAIZ" | grep -qi "v=spf1" || { echo "::error::Falta el registro SPF (TXT v=spf1 …) en $RAIZ"; falta=1; }
+          dig +short TXT "_dmarc.$RAIZ" | grep -qi "v=DMARC1" || { echo "::error::Falta el registro DMARC (_dmarc.$RAIZ)"; falta=1; }
+          dig +short TXT "_dmarc.$RAIZ" | grep -qi "p=none" && echo "::warning::DMARC está en p=none: subirlo a quarantine o reject"
+          # CAA y DNSSEC: recomendados (solo avisan).
+          [ -n "$(dig +short CAA "$RAIZ")" ] || echo "::warning::Sin registro CAA en $RAIZ (recomendado)"
+          [ -n "$(dig +short DS "$RAIZ")" ] || echo "::warning::DNSSEC no está activo en $RAIZ (recomendado)"
+          # Dirección provisional: debe redirigir a la oficial o no dejarse indexar.
+          if [ -n "$PROVISIONAL" ]; then
+            P=$(curl -sI "$PROVISIONAL" | tr -d '\r')
+            if echo "$P" | grep -qi "^location:.*${HOST}"; then echo "La dirección provisional redirige a $HOST"
+            elif echo "$P" | grep -qi "^x-robots-tag:.*noindex"; then echo "La dirección provisional no se deja indexar"
+            else echo "::error::$PROVISIONAL ni redirige a $HOST ni lleva noindex (contenido duplicado en Google)"; falta=1; fi
+          fi
+          exit $falta
+
+  # ================= CADA DÍA =================
+  vigilancia:
+    name: Sitio en línea y Supabase activo
+    if: (github.event.schedule == '40 12 * * *' || github.event_name == 'workflow_dispatch') && vars.SITIO_URL != ''
+    runs-on: ubuntu-latest
+    env:
+      SITIO: ${{ vars.SITIO_URL }}
+      SB_URL: ${{ vars.SUPABASE_URL }}
+      SB_KEY: ${{ vars.SUPABASE_PUBLICA }}
+      DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - name: El sitio responde
+        run: |
+          code=$(curl -sL -o /dev/null -w "%{http_code}" --max-time 30 "$SITIO")
+          echo "Respuesta de $SITIO: $code"
+          [ "$code" = "200" ] || { echo "::error::$SITIO respondió $code"; exit 1; }
+      - name: Actividad en Supabase (el plan gratis pausa tras 7 días sin uso)
+        run: |
+          hecho=0
+          if [ -n "$SB_URL" ] && [ -n "$SB_KEY" ]; then
+            c=$(curl -s -o /dev/null -w "%{http_code}" "${SB_URL%/}/auth/v1/health" -H "apikey: $SB_KEY")
+            echo "Supabase Auth respondió $c"; [ "$c" = "200" ] || { echo "::error::Supabase no responde ($c)"; exit 1; }
+            hecho=1
+          fi
+          if [ -n "$DB_URL" ]; then
+            psql "$DB_URL" -X -t -A -c "select 'base de datos activa', now();"
+            hecho=1
+          fi
+          [ "$hecho" = 1 ] || echo "::notice::Sin SUPABASE_URL/SUPABASE_PUBLICA ni SUPABASE_DB_URL: no se revisa Supabase"
+
+  # ================= AVISO =================
+  aviso:
+    name: Abrir incidencia si algo falló
+    needs: [accesibilidad, buscadores, pruebas_js, dominio, vigilancia]
+    if: always() && github.event_name != 'pull_request' && contains(toJSON(needs.*.result), 'failure')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write   # para abrir la incidencia si algo falló
+    steps:
+      - name: Crear incidencia (una sola abierta a la vez)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          titulo="Mantenimiento complementario con fallos"
+          abierta=$(gh issue list --repo "${{ github.repository }}" --state open --search "in:title \"$titulo\"" --json number -q '.[0].number')
+          cuerpo="Revisar: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          if [ -n "$abierta" ]; then
+            gh issue comment "$abierta" --repo "${{ github.repository }}" --body "$(date +%F): $cuerpo"
+          else
+            gh issue create --repo "${{ github.repository }}" --title "$titulo" --body "$cuerpo"
+          fi

@@ -1,0 +1,11 @@
+# Revisa cada mes si hay versiones nuevas de las acciones de GitHub y abre una solicitud de cambio.
+# cooldown: espera 7 días antes de proponer una versión recién publicada (si una versión sale
+# maliciosa o con fallas, suele descubrirse en esos primeros días).
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    cooldown:
+      default-days: 7

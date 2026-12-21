@@ -1,0 +1,13 @@
+# Configuración de Gitleaks (búsqueda de claves filtradas en el historial de git).
+# Usa todas las reglas normales y solo excluye falsos positivos ya revisados.
+# Cada excepción nueva se revisa a mano y se anota en docs/mantenimiento.md («Falsos positivos»).
+title = "[PENDIENTE DE CONFIGURAR] nombre del proyecto"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Falsos positivos revisados"
+# Clave PÚBLICA de Supabase: está hecha para ir en el navegador; la protección es RLS.
+# La clave secreta (service_role / sb_secret_) NO está en esta lista y sí se detecta.
+regexes = ['''sb_publishable_[A-Za-z0-9_-]+''']

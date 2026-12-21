@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+# Páginas privadas (cuentas, paneles): fuera de los buscadores. Ajustar a las del proyecto.
+Disallow: /panel
+Disallow: /mi-cuenta
+
+Sitemap: https://[PENDIENTE DE CONFIGURAR]/sitemap.xml

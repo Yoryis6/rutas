@@ -1,0 +1,33 @@
+# Copias de seguridad y comprimidos (no se publican)
+*.zip
+
+# Salida de la compilación, dependencias y cachés
+/dist/
+/build/
+node_modules/
+.cache/
+
+# Claves y variables locales: nunca al repositorio (la plantilla .env.example sí se sube)
+.env
+.env.*
+!.env.example
+*.pem
+
+# Archivo personal con cuentas y contraseñas: nunca se sube ni lo lee Claude
+CUENTAS*.md
+
+# Ajustes personales de Claude Code y del editor (no se comparten)
+.claude/settings.local.json
+.vscode/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Sistema y registros
+*.log
+.DS_Store
+Thumbs.db
+.serena/
