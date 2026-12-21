@@ -216,6 +216,10 @@ jobs:
     continue-on-error: true
     steps:
       - name: Auditar
+        # Vercel corta las conexiones seguidas de testssl ("repeated TCP connect problems");
+        # se le permiten más reintentos para que el informe termine (21-12-2026).
+        env:
+          MAX_SOCKET_FAIL: "10"
         run: |
           HOST=$(echo "${{ vars.SITIO_URL }}" | sed -E 's#https?://##; s#/.*##')
           git clone --depth 1 --branch v3.2.3 https://github.com/testssl/testssl.sh.git /tmp/testssl

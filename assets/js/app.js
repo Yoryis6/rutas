@@ -233,7 +233,18 @@ function exportar(j,auxs){
   (auxs||[]).forEach((a,i)=>{const s=auxs.length>1?' '+(i+1):'';add(hojaResumen(a),'Auxiliar resumen'+s,[22,28,16]);add(hojaPedidos(a),'Auxiliar pedidos'+s,[12,14,16,22,9,13,13,14,14,...BILL().map(()=>14),10,10,20]);add(hojaHistorial(a),'Auxiliar historial'+s,[22,10,28,28,24,28])});
   XLSX.writeFile(wb,`Ruta_${j.ruta}_${j.usuario.nombre.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ0-9]+/g,'_')}_${j.fecha}.xlsx`);
 }
-$('bExcel').onclick=()=>{if(!window.XLSX){alertar('No se pudo cargar el generador de Excel. Revisa la conexión.');return}exportar(E.jornada,E.jornada.rol==='conductor'?E.auxiliares:[])};
+// La librería de Excel (310 KB) se descarga solo al exportar, no en cada visita: así la página abre más rápido.
+let promesaXLSX=null;
+function cargarXLSX(){
+  if(window.XLSX)return Promise.resolve();
+  if(!promesaXLSX)promesaXLSX=new Promise((ok,mal)=>{const s=document.createElement('script');s.src='assets/vendor/xlsx/xlsx.full.min.js?v=0.20.3';s.onload=ok;s.onerror=()=>{promesaXLSX=null;s.remove();mal()};document.head.appendChild(s)});
+  return promesaXLSX}
+async function exportarExcel(btn,j,auxs){
+  const txt=btn.textContent;btn.disabled=true;btn.textContent='Preparando Excel…';
+  try{await cargarXLSX();exportar(j,auxs)}
+  catch(e){alertar('No se pudo cargar el generador de Excel. Revisa la conexión.')}
+  finally{btn.disabled=false;btn.textContent=txt}}
+$('bExcel').onclick=()=>exportarExcel($('bExcel'),E.jornada,E.jornada.rol==='conductor'?E.auxiliares:[]);
 
 /* ===== historial y administración ===== */
 let todas=[],hAdm=false;
@@ -266,7 +277,7 @@ async function verJornada(id){let j;try{j=await rpc('ver_jornada',{p_token:token
     <p class="mb8"><b>${pl(t.n)}</b> <span class="mute">· ${detCnt(t)}</span></p>${arqTxt(j)}${listaPedidos(j.pedidos,false,j.rol,admin)}
     <div class="botones-det"><button type="button" id="hExcel">Exportar a Excel</button>${admin&&j.cerrada?'<button type="button" id="hReabrir">Reabrir jornada</button>':''}</div>`;
   $('hDet').classList.remove('hidden');ajustar();$('hDet').scrollIntoView({behavior:'smooth'});
-  $('hExcel').onclick=()=>window.XLSX?exportar(j,j.auxiliares):null;
+  $('hExcel').onclick=()=>exportarExcel($('hExcel'),j,j.auxiliares);
   if($('hReabrir'))$('hReabrir').onclick=async()=>{await rpc('admin_reabrir',{p_token:token,p_jornada:j.id});verJornada(j.id)};
 }
 
