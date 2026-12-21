@@ -1,0 +1,137 @@
+/* Estilos de «Rutas de Reparto».
+   Antes estaban dentro de index.html (<style> y atributos style="…"). Se pasaron a este archivo para
+   que la política de seguridad (CSP, en vercel.json) pueda bloquear cualquier estilo que no venga del
+   propio sitio (style-src 'self'). Lo que el JavaScript cambia con element.style sí está permitido. */
+
+/* Letras alojadas en el sitio (antes venían de Google Fonts). Son los mismos archivos variables que
+   entregaba Google (subconjunto «latin», que incluye tildes y ñ); licencia SIL Open Font License. */
+@font-face{font-family:'Inter';font-style:normal;font-weight:400 600;font-display:swap;src:url(../fonts/inter-latin.woff2) format('woff2')}
+@font-face{font-family:'Inter Tight';font-style:normal;font-weight:600 700;font-display:swap;src:url(../fonts/inter-tight-latin.woff2) format('woff2')}
+
+/* ===== base ===== */
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f7,#0f1113);--panel:light-dark(#fff,#1a1d20);--ink:light-dark(#121417,#f1f3f5);--mute:light-dark(#6b7280,#9aa1a9);--line:light-dark(#e4e7eb,#2a2f34);--red:#e5484d;--neq:#da0081;--cash:light-dark(#111,#eef1f3);--ok:light-dark(#0b6b3a,#4fd08a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Inter Tight",Inter,sans-serif;font-weight:700;line-height:1.08;margin:0}
+h2{font-size:22px;margin-bottom:12px}h3{font-size:18px;margin-bottom:8px}
+main{max-width:1240px;margin:0 auto;padding:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:16px}
+input,select,button{font:inherit;font-size:16px}
+input,select{width:100%;min-height:48px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+label{display:block;font-size:14px;color:var(--mute);margin:0 0 4px;font-weight:500}
+.f{margin-bottom:12px}
+button{min-height:48px;border-radius:10px;border:0;cursor:pointer;padding:0 16px;font-weight:600;background:var(--panel);color:var(--ink);border:1.5px solid var(--line)}
+button.pri{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+button.sure{background:var(--red);color:#fff;border-color:var(--red)}
+button:disabled{opacity:.5;cursor:default}
+.num{font-variant-numeric:tabular-nums}
+.mute{color:var(--mute)}.err{color:var(--red);min-height:22px;font-size:14px;margin:8px 0 0}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.seg button{min-height:54px;font-size:17px}
+.seg button[aria-pressed=true]{background:var(--cash);border-color:var(--cash);color:var(--panel)}
+.seg button[aria-pressed=true][data-v=Nequi]{background:var(--neq);border-color:var(--neq);color:#fff}
+.segm{grid-template-columns:repeat(3,minmax(0,1fr))}.segm button{min-height:48px;font-size:15px;padding:0 4px}
+.mixf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.seg button[aria-pressed=true][data-v=Mixto]{background:linear-gradient(90deg,var(--cash) 50%,var(--neq) 50%);border-color:var(--neq);color:#fff}
+.hidden{display:none!important}
+.big,.den .st,.ped .v{white-space:nowrap;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ===== ingreso y registro ===== */
+.auth{max-width:460px;margin:6vh auto 0}
+.auth h1{font-size:clamp(32px,8vw,44px);margin-bottom:6px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0 14px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+
+/* ===== barra superior ===== */
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:4px 0 16px}
+.bar h1{font-size:clamp(26px,5vw,36px)}
+.bar .who{font-size:14px;color:var(--mute)}
+.chip{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--ink);color:var(--panel);margin-inline-end:6px}
+.chip.warn{background:var(--red);color:#fff}
+
+/* ===== jornada: pedido y totales ===== */
+.top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
+@media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}}
+.tot{display:grid;gap:12px;align-content:start;margin-bottom:16px}
+.t{border-radius:18px;padding:16px 18px;background:var(--panel);border:1px solid var(--line)}
+.t span{display:block;font-size:14px;color:var(--mute);font-weight:500}
+.t .big{font-size:clamp(26px,5vw,38px);margin-top:4px}
+.t small{font-size:14px;color:var(--mute)}
+.t.all{background:var(--ink);color:var(--panel)}.t.all span,.t.all small{color:inherit;opacity:.75}
+.t.nq .big{color:var(--neq)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cod{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cod .big{font-size:44px;letter-spacing:.12em}
+/* --p: parte del anillo llena (0 a 100). Empieza lleno; app.js lo baja cada segundo con style.setProperty. */
+.ring{--p:100;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:15px;background:conic-gradient(var(--ink) calc(var(--p)*1%),var(--line) 0)}
+.qty{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:6px}.qty button{padding:0;font-size:22px}.qty input{text-align:center}
+.ring b{width:36px;height:36px;border-radius:50%;background:var(--panel);display:grid;place-items:center}
+
+/* ===== arqueo ===== */
+.den{display:grid;grid-template-columns:minmax(0,1fr) 84px minmax(0,1.15fr);gap:10px;align-items:center;padding:6px 0}
+.den .st{text-align:end;font-weight:600}.den input{text-align:center}
+.denm{grid-template-columns:minmax(0,.8fr) minmax(0,1.3fr) minmax(0,1fr)}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:16px;padding-top:16px;border-top:2px solid var(--ink)}
+.sum span{display:block;font-size:14px;color:var(--mute)}.sum .big{font-size:28px;margin-top:2px}
+.falta{color:var(--red)}.sobra{color:var(--ok)}
+
+/* ===== lista de pedidos e historial ===== */
+.ped{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.ped b{font-weight:600}.ped .s{font-size:13px;color:var(--mute)}
+.ped .v{font-weight:600;text-align:end}
+.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;border:1.5px solid var(--cash)}
+.tag.Nequi{border-color:var(--neq);color:var(--neq)}
+.tag.Mixto{border-color:var(--neq)}
+.ped.anul{opacity:.5}.ped.anul .v{text-decoration:line-through}
+.ped button{min-height:44px;padding:0 12px}
+.empty{color:var(--mute);margin:0;padding:8px 0}
+.jl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.hfil{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+.hfil .f{margin:0}
+.hres{margin:12px 0 0;font-size:14px}
+.hdia{margin:18px 0 0;padding-top:10px;border-top:2px solid var(--ink);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.hdia b{display:inline-block}.hdia b::first-letter{text-transform:uppercase}.hdia span{font-size:14px;color:var(--mute)}
+.est{font-size:12px;font-weight:600;padding:1px 8px;border-radius:99px;border:1.5px solid var(--line)}.est.ab{border-color:var(--neq);color:var(--neq)}
+
+/* ===== ventana de edición ===== */
+dialog{border:0;border-radius:16px;padding:20px;background:var(--panel);color:var(--ink);width:min(440px,calc(100% - 24px))}
+dialog::backdrop{background:#0008}
+
+/* ===== ajustes puntuales (antes eran atributos style="…") =====
+   Van al final para ganarle a las reglas de arriba con la misma especificidad. */
+.m0{margin:0}
+.mt6{margin-top:6px}
+.sube{margin-top:-6px}
+.mt8{margin:8px 0 0}
+.mb8{margin:0 0 8px}
+.pie8{margin-bottom:8px}
+.my12{margin:12px 0}
+.fs13{font-size:13px}
+.fs14{font-size:14px}
+.fs26{font-size:26px}
+.b6{font-weight:600}
+.tc{text-align:center}
+.te{text-align:end}
+.tinta{color:var(--ink)}
+.ancho{width:100%}
+.grande{min-height:56px;font-size:18px}
+.acciones{display:flex;gap:8px;flex-wrap:wrap}
+.botones{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:24px}
+.botones-det{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.cabeza{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.valor{display:grid;justify-items:end;gap:4px}
+.tot-esp{margin:-4px 0 12px}
+.card.compacta{padding:12px 16px}
+.card.compacta.alerta{border:2px solid var(--red)}
+.den.monedas{border-top:1px solid var(--line);margin-top:6px;padding-top:12px}
+.anular{display:flex;gap:10px;align-items:center;margin-bottom:12px;color:var(--ink)}
+#vIni{max-width:560px}
+#jPlaca{text-transform:uppercase}
+#iniHist{margin-top:4px}
+#hLimpiar{margin-top:10px}
+#arqEst{font-size:13px;margin:10px 0 0}
+#edAnu{width:22px;min-height:22px}
