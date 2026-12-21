@@ -42,7 +42,7 @@ El nombre visible de la app es «Rutas de Reparto» (antes «Cuentas de la ruta�
 1. ~~Letras desde Google Fonts~~ → alojadas en `assets/fonts/` (los mismos archivos que entregaba Google).
 2. ~~`xlsx 0.18.5` desde cdnjs~~ → SheetJS 0.20.3 guardada en `assets/vendor/xlsx/`.
 3. ~~Sin CSP ni cabeceras completas~~ → en `vercel.json`; los estilos se pasaron a `assets/css/app.css` para que la CSP no permita estilos en línea.
-4. ~~`permisos.sql` sin pruebas de la app~~ → 44 ataques simulados; encontraron los permisos abiertos de `metodos_pago` (migración `20261221130000_cerrar_metodos_pago.sql`).
+4. ~~`permisos.sql` sin pruebas de la app~~ → 44 ataques simulados; encontraron los permisos abiertos de `metodos_pago` (migración `20261221090343_cerrar_metodos_pago.sql`).
 
 ## Historial de jornadas (20-12-2026)
 - El botón **Historial** (y «Ver jornadas pasadas» en la pantalla de iniciar jornada) muestra todas las jornadas pasadas agrupadas por día,
