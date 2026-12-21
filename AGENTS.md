@@ -45,7 +45,7 @@ Una vez que yo responda, propone cómo quedaría la **Sección 2** y espera mi c
   1. Cada persona se registra como **conductor** o **auxiliar**. El **administrador** es un permiso (`usuarios.es_admin`) que solo se da en la base; nadie se lo puede dar desde la página.
   2. Ingreso con cédula + PIN de 4 dígitos; 5 intentos fallidos bloquean la cuenta 10 minutos.
   3. **Jornada** diaria con ruta, placa y auxiliar. Un conductor por ruta y día.
-  4. **Pedido:** número de ruta, datos del cliente (nombre, dirección, celular o teléfono), valor y método de pago. Hoy guarda número, valor y método; los datos del cliente están por construir (migración nueva).
+  4. **Pedido:** número de ruta, datos del cliente (nombre, dirección, celular o teléfono), valor y método de pago. Los datos del cliente son opcionales: los escriben el conductor o el auxiliar (Fase 3, parte A); el servidor los limpia y valida (teléfono de 7 a 10 dígitos).
   5. **Pagos:** solo se anota el método (efectivo, billeteras de la tabla `metodos_pago` o mixto). **No hay pasarela de pagos.**
   6. Editar un pedido del auxiliar por segunda vez exige el código de 4 dígitos del conductor (cambia cada 30 s). Una jornada cerrada solo la puede cambiar el administrador.
   7. Cierre de jornada con **arqueo** de efectivo y exportación a Excel.
@@ -85,7 +85,9 @@ Una vez que yo responda, propone cómo quedaría la **Sección 2** y espera mi c
 - **Pendientes:**
   - Hecho el 21-12-2026 (aprobado por el usuario): migración `cerrar_metodos_pago` aplicada en Supabase (versión `20261221090343`, igual al archivo `20261221090343_cerrar_metodos_pago.sql`; se aplicó por error una segunda vez desde otra sesión como `20261221090835`, el mismo `revoke`, sin efecto) y `permisos.sql` corrido: 44 de 44 en OK, sin datos de prueba en la base.
   - **Secretos de GitHub `SUPABASE_DB_URL` (cadena «Session pooler») y `RESPALDO_CLAVE`**: los pone el usuario desde el PC (lo dejó pendiente el 21-12-2026). Sin ellos, la prueba semanal de `permisos.sql` y el respaldo cifrado se saltan aunque salgan en verde. Las variables `SITIO_URL` y `SITIO_PRIVADO=si` ya están creadas (21-12-2026) y el mantenimiento completo sale en verde. Al crearlos, lanzar `mantenimiento.yml` a mano y comprobar que ambos trabajos corren de verdad.
-  - Fase 3: datos del cliente en el pedido (migración nueva), mapa en vivo con GPS y panel del administrador con todos en el mapa.
+  - Fase 3, parte A: datos del cliente en el pedido (rama `fase3-clientes`; migración `datos_cliente_pedidos` probada en una transacción deshecha, falta aplicarla y publicar).
+  - Fase 3, parte B: mapa en vivo con GPS y panel del administrador con todos en el mapa.
+  - Futuro (cuando la empresa apruebe): sincronizar con la base de clientes de la empresa para que la ruta del día se cargue sola, y guía tipo Waze al siguiente cliente según la ruta asignada.
   - Dominio propio (por definir con el usuario); al tenerlo, actualizar `Canonical` en `.well-known/security.txt`, `vercel.json` y `docs/mantenimiento.md`.
   - Paleta de Supernova cuando su sitio cargue.
 
@@ -107,6 +109,9 @@ Una vez que yo responda, propone cómo quedaría la **Sección 2** y espera mi c
   - 21-12-2026: el **administrador ve a todos los conductores y auxiliares en vivo en el mapa**; cada uno ve su propia posición.
   - 21-12-2026: mientras el sitio de Supernova esté caído se usa la paleta actual; se puede rediseñar después.
   - 21-12-2026: los pagos solo registran el método; no habrá pasarela de pagos.
+  - 21-12-2026: mientras la empresa aprueba el proyecto, el conductor y el auxiliar escriben los datos del cliente de cada pedido; después se sincronizará con la base de clientes de la empresa y la ruta del día se cargará sola.
+  - 21-12-2026: el mapa muestra por ahora solo las posiciones GPS; a futuro, guía tipo Waze al siguiente cliente según su cercanía y la ruta asignada.
+  - 21-12-2026: GPS equilibrado entre precisión y batería (envío por movimiento y con un tiempo mínimo entre envíos, no fijo cada pocos segundos).
 
 ---
 

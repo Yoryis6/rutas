@@ -36,7 +36,11 @@ const dosToques=(b,txt,fn)=>b.addEventListener('click',()=>{if(!b.classList.cont
 const rol=seg('rRol');
 const tab=reg=>{$('tIng').setAttribute('aria-selected',!reg);$('tReg').setAttribute('aria-selected',reg);$('fIng').classList.toggle('hidden',reg);$('fReg').classList.toggle('hidden',!reg)};
 $('tIng').onclick=()=>tab(false);$('tReg').onclick=()=>tab(true);
-['iCed','iPin','rCed','rCel','rPin','rPin2','edCod','pNum'].forEach(i=>digits($(i)));
+['iCed','iPin','rCed','rCel','rPin','rPin2','edCod','pNum','cTel','edCTel'].forEach(i=>digits($(i)));
+/* Datos del cliente (opcionales). El servidor los vuelve a limpiar y validar. */
+const leerCli=(n,d,t)=>({nombre:$(n).value.trim(),direccion:$(d).value.trim(),telefono:$(t).value.replace(/\D/g,'')});
+const errCli=c=>c.telefono&&(c.telefono.length<7||c.telefono.length>10)?'El teléfono del cliente debe tener entre 7 y 10 dígitos.':'';
+const borrarCli=()=>['cNom','cDir','cTel'].forEach(i=>$(i).value='');
 const entrar=t=>{token=t;try{localStorage.setItem('ruta_token',t)}catch(e){}cargar()};
 $('fIng').addEventListener('submit',async e=>{e.preventDefault();$('eIng').textContent='';
   try{const d=await rpc('ingresar',{p_cedula:$('iCed').value,p_pin:$('iPin').value});$('iPin').value='';entrar(d.token)}catch(x){$('eIng').textContent=x.message}});
@@ -119,8 +123,10 @@ function listaPedidos(ps,editable,rolJ,admin){
     const nota=p.anulado?'Anulado':p.ediciones?`Editado ${p.ediciones} ${p.ediciones===1?'vez':'veces'}`:'';
     const btn=(editable&&!p.anulado)||admin?`<button type="button" data-ed="${esc(p.id)}">${!admin&&p.ediciones>=1?(rolJ==='auxiliar'?'Editar (código)':'Editar (admin)'):'Editar'}</button>`:'<span></span>';
     const tit=p.tipo==='especial'?`${esc(p.descripcion)} × ${p.cantidad}`:`Pedido ${esc(p.numero)}`;
+    const tel=String(p.cliente_telefono||'').replace(/\D/g,'');
+    const cli=[p.cliente_nombre,p.cliente_direccion].filter(Boolean).map(esc).join(' · ')+(tel?`${p.cliente_nombre||p.cliente_direccion?' · ':''}<a href="tel:${tel}">${tel}</a>`:'');
     const det=(p.tipo==='especial'?` · ${p.cantidad} × ${fmt(p.valor_unitario)}`:'')+(p.metodo==='Mixto'?' · '+Object.entries(pagosDe(p)).map(([k,v])=>`${esc(k)} ${fmt(v)}`).join(' + '):'');
-    return `<div class="ped ${p.anulado?'anul':''}"><div><b>${tit}</b><div class="s">${hora(p.creado)}${det}${nota?' · '+nota:''}</div></div><div class="valor"><span class="v num">${fmt(p.valor)}</span><span class="tag ${esc(p.metodo)}">${esc(p.metodo)}</span></div>${btn}</div>`}).join('');
+    return `<div class="ped ${p.anulado?'anul':''}"><div><b>${tit}</b>${cli?`<div class="s cli-l">${cli}</div>`:''}<div class="s">${hora(p.creado)}${det}${nota?' · '+nota:''}</div></div><div class="valor"><span class="v num">${fmt(p.valor)}</span><span class="tag ${esc(p.metodo)}">${esc(p.metodo)}</span></div>${btn}</div>`}).join('');
 }
 
 /* ===== iniciar jornada ===== */
@@ -153,19 +159,20 @@ $('qMas').onclick=()=>{$('eCant').value=num($('eCant').value)+1;eTot();pMixR()};
 $('fPed').addEventListener('submit',async e=>{e.preventDefault();const m=getM('pMet'),pg=m==='Mixto'?leerMix('pMixF'):null;
   if(pg){const er=validaMix(pg,totalActual());if(er){$('ePed').textContent=er;return}}
   const pago=textoPago(m,pg||{},totalActual());
+  const cl=leerCli('cNom','cDir','cTel'),ec=errCli(cl);if(ec){$('ePed').textContent=ec;return}
   try{
     if(tipo.get()==='especial'){
       const d=$('eDesc').value.trim(),c=num($('eCant').value),v=num($('eVal').value);
       if(!d||!c||!v){$('ePed').textContent='Completa producto, cantidad y valor.';return}
-      E=await rpc('agregar_especial',{p_token:token,p_descripcion:d,p_cantidad:c,p_valor_unitario:v,p_metodo:m,p_pagos:pg});
+      E=await rpc('agregar_especial',{p_token:token,p_descripcion:d,p_cantidad:c,p_valor_unitario:v,p_metodo:m,p_pagos:pg,p_cliente:cl});
       $('ePed').textContent=`${d} × ${c} agregado: ${fmt(c*v)} en ${pago} · ${hora(new Date())}`;$('eDesc').value='';$('eCant').value='1';$('eVal').value='';eTot();
     }else{
       const n=$('pNum').value.trim(),v=num($('pVal').value);
       if(!n||!v){$('ePed').textContent='Completa número y valor.';return}
-      E=await rpc('agregar_pedido',{p_token:token,p_numero:n,p_valor:v,p_metodo:m,p_pagos:pg});
+      E=await rpc('agregar_pedido',{p_token:token,p_numero:n,p_valor:v,p_metodo:m,p_pagos:pg,p_cliente:cl});
       $('ePed').textContent=`Pedido ${n} agregado: ${fmt(v)} en ${pago} · ${hora(new Date())}`;$('pNum').value='';$('pVal').value='';$('pNum').focus();
     }
-    $('pMixF').querySelectorAll('input').forEach(i=>i.value='');pMixR();pintar()}catch(x){$('ePed').textContent=x.message}});
+    borrarCli();$('pMixF').querySelectorAll('input').forEach(i=>i.value='');pMixR();pintar()}catch(x){$('ePed').textContent=x.message}});
 
 /* ===== edición ===== */
 const edTotal=()=>edP&&edP.tipo==='especial'?num($('edCant').value)*num($('edVal').value):num($('edVal').value);
@@ -178,7 +185,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ed]');if(!
   const admin=esAdmin();
   const esp=p.tipo==='especial';$('edNorm').classList.toggle('hidden',esp);$('edEsp').classList.toggle('hidden',!esp);
   $('edValL').textContent=esp?'Valor por unidad ($)':'Valor ($)';$('edDesc').value=p.descripcion||'';$('edCant').value=p.cantidad||1;
-  $('edNum').value=p.numero||'';$('edVal').value=Number(esp?p.valor_unitario:p.valor).toLocaleString('es-CO');setM('edMet',p.metodo);const pgs=pagosDe(p);$('edMixF').querySelectorAll('.mixIn').forEach(i=>{const v=p.metodo==='Mixto'?Number(pgs[i.dataset.m]||0):0;i.value=v?v.toLocaleString('es-CO'):''});edMixR();$('edAnu').checked=false;$('edCod').value='';$('eEd').textContent='';
+  $('edNum').value=p.numero||'';$('edVal').value=Number(esp?p.valor_unitario:p.valor).toLocaleString('es-CO');setM('edMet',p.metodo);const pgs=pagosDe(p);$('edMixF').querySelectorAll('.mixIn').forEach(i=>{const v=p.metodo==='Mixto'?Number(pgs[i.dataset.m]||0):0;i.value=v?v.toLocaleString('es-CO'):''});edMixR();$('edCNom').value=p.cliente_nombre||'';$('edCDir').value=p.cliente_direccion||'';$('edCTel').value=p.cliente_telefono||'';$('edAnu').checked=false;$('edCod').value='';$('eEd').textContent='';
   const pideCod=!admin&&p.ediciones>=1&&fuente.rol==='auxiliar';
   $('edCodBox').classList.toggle('hidden',!pideCod);
   $('edInfo').textContent=admin?'Como administrador puedes corregir cualquier pedido.':p.ediciones===0?'Tienes una sola edición libre para este pedido.':fuente.rol==='auxiliar'?'Ya usaste la edición libre. Pide al conductor el código de 4 dígitos.':'Ya usaste la edición libre. Solo el administrador puede corregirlo.';
@@ -187,7 +194,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ed]');if(!
 $('edCan').onclick=()=>$('dEd').close();
 $('fEd').addEventListener('submit',async e=>{e.preventDefault();const em=getM('edMet'),epg=em==='Mixto'?leerMix('edMixF'):null;
   if(epg&&!$('edAnu').checked){const er=validaMix(epg,edTotal());if(er){$('eEd').textContent=er;return}}
-  try{await rpc('editar_pedido',{p_token:token,p_pedido:edP.id,p_numero:$('edNum').value,p_valor:num($('edVal').value),p_metodo:em,p_anular:$('edAnu').checked,p_codigo:$('edCod').value||null,p_descripcion:$('edDesc').value||null,p_cantidad:num($('edCant').value)||null,p_pagos:epg});
+  const ecl=leerCli('edCNom','edCDir','edCTel'),ece=$('edAnu').checked?'':errCli(ecl);if(ece){$('eEd').textContent=ece;return}
+  try{await rpc('editar_pedido',{p_token:token,p_pedido:edP.id,p_numero:$('edNum').value,p_valor:num($('edVal').value),p_metodo:em,p_anular:$('edAnu').checked,p_codigo:$('edCod').value||null,p_descripcion:$('edDesc').value||null,p_cantidad:num($('edCant').value)||null,p_pagos:epg,p_cliente:ecl});
     $('dEd').close();if(!$('vHist').classList.contains('hidden')&&edJornada)verJornada(edJornada.id);else refrescar()}catch(x){$('eEd').textContent=x.message}});
 
 /* ===== código del conductor (cambia cada 30 s) ===== */
@@ -218,8 +226,8 @@ dosToques($('bCerrar'),'Toca otra vez: ya no podrás modificarla',async()=>{try{
 const alertar=m=>{$('aviso').innerHTML=`<div class="card compacta alerta">${esc(m)}</div>`};
 
 /* ===== Excel ===== */
-function hojaPedidos(j){return [['Fecha','Hora de registro','Tipo','# Pedido o producto','Cantidad','Valor unitario','Valor total','Método de pago','Pagado en efectivo',...BILL().map(m=>'Pagado por '+m),'Estado','Ediciones','Última modificación'],
-  ...j.pedidos.map(p=>{const es=p.tipo==='especial';return [new Date(p.creado).toLocaleDateString('es-CO',{timeZone:TZ}),hora(p.creado),es?'Producto especial':'Pedido',es?p.descripcion:p.numero,p.cantidad||1,Number(p.valor_unitario||p.valor),Number(p.valor),p.metodo,pEf(p),...BILL().map(m=>Number(pagosDe(p)[m]||0)),p.anulado?'Anulado':'Activo',p.ediciones,fechaHora(p.actualizado)]})]}
+function hojaPedidos(j){return [['Fecha','Hora de registro','Tipo','# Pedido o producto','Cliente','Dirección','Teléfono','Cantidad','Valor unitario','Valor total','Método de pago','Pagado en efectivo',...BILL().map(m=>'Pagado por '+m),'Estado','Ediciones','Última modificación'],
+  ...j.pedidos.map(p=>{const es=p.tipo==='especial';return [new Date(p.creado).toLocaleDateString('es-CO',{timeZone:TZ}),hora(p.creado),es?'Producto especial':'Pedido',es?p.descripcion:p.numero,p.cliente_nombre||'',p.cliente_direccion||'',p.cliente_telefono||'',p.cantidad||1,Number(p.valor_unitario||p.valor),Number(p.valor),p.metodo,pEf(p),...BILL().map(m=>Number(pagosDe(p)[m]||0)),p.anulado?'Anulado':'Activo',p.ediciones,fechaHora(p.actualizado)]})]}
 function hojaHistorial(j){const mp=o=>o.metodo!=='Mixto'?o.metodo:o.pagos?`Mixto (${Object.entries(o.pagos).map(([k,v])=>k+' '+fmt(v)).join(' + ')})`:`Mixto (Nequi ${fmt(o.pago_nequi)} + efectivo ${fmt(o.pago_efectivo)})`;const f=o=>!o?'':o.tipo==='especial'?`${o.descripcion} × ${o.cantidad} (${fmt(o.valor_unitario)} c/u) · ${fmt(o.valor)} · ${mp(o)}`:`#${o.numero} · ${fmt(o.valor)} · ${mp(o)}`;return [['Fecha y hora','Acción','Antes','Después','Hecho por','Autorizado por'],...j.historial.map(h=>[fechaHora(h.fecha),h.accion,f(h.antes),f(h.despues),h.por,h.autorizado_por||''])]}
 function hojaResumen(j){const t=totales(j.pedidos),a=j.arqueo,c=arqTot(a);
   const r=[['Rutas de Reparto'],[],['Fecha',fechaLarga(j.fecha)],['Nombre',j.usuario.nombre],['Cédula',j.usuario.cedula],['Celular',j.usuario.celular],['Rol',j.rol==='conductor'?'Conductor':'Auxiliar'],['Ruta',j.ruta]];
@@ -229,8 +237,8 @@ function hojaResumen(j){const t=totales(j.pedidos),a=j.arqueo,c=arqTot(a);
   r.push(['Monedas','',Number(a?.monedas||0)],['Total contado','',c],[c-t.ef<0?'Falta':c-t.ef>0?'Sobra':'Cuadra','',Math.abs(c-t.ef)]);return r}
 function exportar(j,auxs){
   const wb=XLSX.utils.book_new(),add=(rows,n,w)=>{const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=(w||[22,18,14,14,16,12,10,22]).map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,n.slice(0,31))};
-  add(hojaResumen(j),'Resumen',[22,28,16]);add(hojaPedidos(j),'Pedidos',[12,14,16,22,9,13,13,14,14,...BILL().map(()=>14),10,10,20]);add(hojaHistorial(j),'Historial',[22,10,28,28,24,28]);
-  (auxs||[]).forEach((a,i)=>{const s=auxs.length>1?' '+(i+1):'';add(hojaResumen(a),'Auxiliar resumen'+s,[22,28,16]);add(hojaPedidos(a),'Auxiliar pedidos'+s,[12,14,16,22,9,13,13,14,14,...BILL().map(()=>14),10,10,20]);add(hojaHistorial(a),'Auxiliar historial'+s,[22,10,28,28,24,28])});
+  add(hojaResumen(j),'Resumen',[22,28,16]);add(hojaPedidos(j),'Pedidos',[12,14,16,22,24,32,13,9,13,13,14,14,...BILL().map(()=>14),10,10,20]);add(hojaHistorial(j),'Historial',[22,10,28,28,24,28]);
+  (auxs||[]).forEach((a,i)=>{const s=auxs.length>1?' '+(i+1):'';add(hojaResumen(a),'Auxiliar resumen'+s,[22,28,16]);add(hojaPedidos(a),'Auxiliar pedidos'+s,[12,14,16,22,24,32,13,9,13,13,14,14,...BILL().map(()=>14),10,10,20]);add(hojaHistorial(a),'Auxiliar historial'+s,[22,10,28,28,24,28])});
   XLSX.writeFile(wb,`Ruta_${j.ruta}_${j.usuario.nombre.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ0-9]+/g,'_')}_${j.fecha}.xlsx`);
 }
 // La librería de Excel (310 KB) se descarga solo al exportar, no en cada visita: así la página abre más rápido.

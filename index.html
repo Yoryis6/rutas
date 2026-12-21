@@ -10,7 +10,7 @@
 <link rel="icon" href="data:,">
 <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/app.css?v=14">
+<link rel="stylesheet" href="assets/css/app.css?v=15">
 </head>
 <body>
 <main>
@@ -83,6 +83,12 @@
         </div>
         <p class="mute tot-esp">Total: <b class="num tinta" id="eTot">$0</b></p>
       </div>
+      <fieldset class="cli">
+        <legend>Cliente <span class="mute">(opcional)</span></legend>
+        <div class="f"><label for="cNom">Nombre</label><input id="cNom" maxlength="80" autocomplete="off"></div>
+        <div class="f"><label for="cDir">Dirección</label><input id="cDir" maxlength="160" autocomplete="off"></div>
+        <div class="f"><label for="cTel">Celular o teléfono</label><input id="cTel" inputmode="tel" maxlength="10" autocomplete="off"></div>
+      </fieldset>
       <label>Método de pago</label>
       <div class="seg segm" id="pMet"></div>
       <div id="pMix" class="hidden f"><p class="mute mb8 fs14">Escribe lo pagado por cada billetera. El resto se cuenta como efectivo.</p><div class="mixf" id="pMixF"></div><p class="mute mt8">En efectivo: <b class="num tinta" id="pEfR">$0</b></p></div>
@@ -148,6 +154,12 @@
       <div class="f"><label for="edCant">Cantidad</label><input id="edCant" class="num" inputmode="numeric"></div>
     </div>
     <div class="f"><label for="edVal" id="edValL">Valor ($)</label><input id="edVal" class="num" inputmode="numeric"></div>
+    <fieldset class="cli">
+      <legend>Cliente <span class="mute">(opcional)</span></legend>
+      <div class="f"><label for="edCNom">Nombre</label><input id="edCNom" maxlength="80" autocomplete="off"></div>
+      <div class="f"><label for="edCDir">Dirección</label><input id="edCDir" maxlength="160" autocomplete="off"></div>
+      <div class="f"><label for="edCTel">Celular o teléfono</label><input id="edCTel" inputmode="tel" maxlength="10" autocomplete="off"></div>
+    </fieldset>
     <div class="seg segm" id="edMet"></div>
     <div id="edMix" class="hidden f"><div class="mixf" id="edMixF"></div><p class="mute mt8">En efectivo: <b class="num tinta" id="edEfR">$0</b></p></div>
     <label class="anular"><input id="edAnu" type="checkbox"> Anular este pedido</label>
@@ -158,6 +170,6 @@
 </dialog>
 </main>
 
-<script src="assets/js/app.js?v=14"></script>
+<script src="assets/js/app.js?v=15"></script>
 </body>
 </html>

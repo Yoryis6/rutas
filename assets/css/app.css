@@ -136,3 +136,13 @@ dialog::backdrop{background:#0008}
 #hLimpiar{margin-top:10px}
 #arqEst{font-size:13px;margin:10px 0 0}
 #edAnu{width:22px;min-height:22px}
+
+/* Fase 3 (21-12-2026): bloque «Cliente» del formulario y de la edición. Quita el borde y el
+   relleno que el navegador pone a todo fieldset y lo separa con una línea, para que se vea
+   igual que el resto del formulario. */
+fieldset.cli{border:0;border-top:1px solid var(--line);margin:4px 0 12px;padding:12px 0 0;min-width:0}
+/* El título «Cliente» con el mismo peso que las demás etiquetas y «(opcional)» más suave. */
+fieldset.cli legend{padding:0 8px 0 0;font-size:15px;font-weight:600;color:var(--ink)}
+fieldset.cli legend .mute{font-weight:400;font-size:14px}
+/* Línea del cliente en la lista de pedidos: el teléfono es un enlace para llamar con un toque. */
+.ped .cli-l a{color:inherit;text-decoration:underline}

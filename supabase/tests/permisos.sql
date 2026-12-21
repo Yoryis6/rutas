@@ -218,6 +218,13 @@ select pg_temp.debe_fallar('Otro conductor NO toma la misma ruta el mismo día',
   'select public.iniciar_jornada((select token from tk where quien = ''B''), ''ZZPRUEBA1'', ''PRU456'', ''Auxiliar Prueba'')');
 select pg_temp.debe_fallar('Un valor negativo NO se acepta',
   'select public.agregar_pedido((select token from tk where quien = ''A''), ''PRUEBA-2'', -5000, ''Efectivo'')');
+-- Datos del cliente (migración datos_cliente_pedidos, 21-12-2026).
+select pg_temp.con_permiso('El conductor A agrega un pedido con los datos del cliente',
+  'select public.agregar_pedido((select token from tk where quien = ''A''), ''PRUEBA-3'', 12000, ''Efectivo'', null, ''{"nombre":"Cliente Prueba","direccion":"Calle 1 # 2-3","telefono":"3001112233"}'')');
+select pg_temp.debe_fallar('Un teléfono de cliente con pocos dígitos NO se acepta',
+  'select public.agregar_pedido((select token from tk where quien = ''A''), ''PRUEBA-4'', 12000, ''Efectivo'', null, ''{"telefono":"123"}'')');
+select pg_temp.debe_fallar('El visitante NO llama la función interna que limpia los datos del cliente',
+  'select public._cliente(''{}''::jsonb)');
 
 select pg_temp.salir();
 create temp table ids on commit drop as
