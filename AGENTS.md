@@ -46,7 +46,7 @@ Una vez que yo responda, propone cómo quedaría la **Sección 2** y espera mi c
   2. Ingreso con cédula + PIN de 4 dígitos; 5 intentos fallidos bloquean la cuenta 10 minutos.
   3. **Jornada** diaria con ruta, placa y auxiliar. Un conductor por ruta y día.
   4. **Pedido:** número de ruta, datos del cliente (nombre, dirección, celular o teléfono), valor y método de pago. Los datos del cliente son opcionales: los escriben el conductor o el auxiliar (Fase 3, parte A); el servidor los limpia y valida (teléfono de 7 a 10 dígitos).
-     **Facturas de la ruta (21-12-2026):** el conductor y el auxiliar cargan las facturas del día (número de pedido, valor total, negocio, dueño o encargado, dirección y teléfono) y las ven los dos. Al entrar, un aviso pide cargarlas si no hay ninguna. Un número repetido se rechaza y se deja la primera. Al registrar el pedido basta con el número: el valor y el cliente salen de la factura, y un mismo número no se registra dos veces en la ruta del día.
+     **Facturas de la ruta (21-12-2026):** el conductor y el auxiliar cargan las facturas del día (número de pedido, valor total, negocio, dueño o encargado, dirección y teléfono) y las ven los dos. Al entrar, un aviso pide cargarlas si no hay ninguna. Un número repetido se rechaza y se deja la primera. Al registrar el pedido basta con el número: el valor y el cliente salen de la factura (también al editarlo), y un mismo número no se registra dos veces en la ruta del día. El auxiliar enlazado queda pendiente hasta que el conductor lo confirme; sin confirmar no ve facturas ni datos de clientes. Confirmado, ve y carga facturas, pero solo el conductor las quita. El pedido suma solo en el total de quien lo registró.
   5. **Pagos:** solo se anota el método (efectivo, billeteras de la tabla `metodos_pago` o mixto). **No hay pasarela de pagos.**
   6. Editar un pedido del auxiliar por segunda vez exige el código de 4 dígitos del conductor (cambia cada 30 s). Una jornada cerrada se reabre con autorización del conductor (21-12-2026): el auxiliar escribe el código del conductor y el conductor su PIN; 5 intentos fallidos bloquean la reapertura 10 minutos. El administrador también puede reabrirla. Al entrar, una ventana pregunta si se continúa con la jornada de hoy o, si está cerrada, si se ve o se reabre.
   7. Cierre de jornada con **arqueo** de efectivo y exportación a Excel. El cierre se confirma en una ventana con la advertencia. En el arqueo, el efectivo de cada pedido se redondea por sus dos últimos dígitos: de 00 a 25 baja a 00, de 26 a 75 queda en 50 y de 76 a 99 sube al siguiente 100 (85.642 → 85.650; 500.025 → 500.000). La factura conserva su valor exacto.
@@ -87,7 +87,7 @@ Una vez que yo responda, propone cómo quedaría la **Sección 2** y espera mi c
   - Hecho el 21-12-2026 (aprobado por el usuario): migración `cerrar_metodos_pago` aplicada en Supabase (versión `20261221090343`, igual al archivo `20261221090343_cerrar_metodos_pago.sql`; se aplicó por error una segunda vez desde otra sesión como `20261221090835`, el mismo `revoke`, sin efecto) y `permisos.sql` corrido: 44 de 44 en OK, sin datos de prueba en la base.
   - **Secretos de GitHub `SUPABASE_DB_URL` (cadena «Session pooler») y `RESPALDO_CLAVE`**: los pone el usuario desde el PC (lo dejó pendiente el 21-12-2026). Sin ellos, la prueba semanal de `permisos.sql` y el respaldo cifrado se saltan aunque salgan en verde. Las variables `SITIO_URL` y `SITIO_PRIVADO=si` ya están creadas (21-12-2026) y el mantenimiento completo sale en verde. Al crearlos, lanzar `mantenimiento.yml` a mano y comprobar que ambos trabajos corren de verdad.
   - Fase 3, parte A: datos del cliente en el pedido. Publicada el 21-12-2026.
-  - Fase 3, facturas de la ruta, reabrir con autorización del conductor, redondeo del arqueo y ventana de cierre migración `20261221181151_facturas_de_la_ruta.sql` aplicada y publicada el 21-12-2026 con el «sí» del usuario; `permisos.sql`: 61 de 61 en OK.
+  - Fase 3, facturas de la ruta, reabrir con autorización del conductor, redondeo del arqueo y ventana de cierre migración `20261221181151_facturas_de_la_ruta.sql` aplicada y publicada el 21-12-2026 con el «sí» del usuario; `permisos.sql`: 61 de 61 en OK. Tras la revisión de seguridad, migración `20261221183100_auxiliar_confirmado.sql` (el conductor confirma al auxiliar, valor fijo de la factura al editar, intentos de reapertura en fila), aplicada y publicada el mismo día con la autorización del usuario; `permisos.sql`: 69 de 69 en OK.
   - Fase 3, parte B: mapa en vivo con GPS y panel del administrador con todos en el mapa.
   - Futuro (cuando la empresa apruebe): sincronizar con la base de clientes de la empresa para que la ruta del día se cargue sola, y guía tipo Waze al siguiente cliente según la ruta asignada.
   - Dominio propio (por definir con el usuario); al tenerlo, actualizar `Canonical` en `.well-known/security.txt`, `vercel.json` y `docs/mantenimiento.md`.
@@ -106,7 +106,7 @@ Una vez que yo responda, propone cómo quedaría la **Sección 2** y espera mi c
   6. Arqueo de efectivo, «Exportar a Excel» y «Cerrar jornada».
   7. Historial de jornadas con filtros; el administrador alterna entre «Mis jornadas» y «Todas» y puede reabrir una jornada.
   8. Todo se ve bien en celular y en modo claro y oscuro, sin errores de CSP en la consola.
-  9. Cargar facturas (conductor y auxiliar), rechazo del número repetido, pedido registrado solo con el número, arqueo con el efectivo redondeado, ventana de cierre y reabrir con el código del conductor o el PIN.
+  9. Confirmar al auxiliar desde la pantalla del conductor; cargar facturas (conductor y auxiliar confirmado), rechazo del número repetido, pedido registrado solo con el número, arqueo con el efectivo redondeado, ventana de cierre y reabrir con el código del conductor o el PIN.
 - **Decisiones del usuario:** se anotan aquí con fecha y no se revierten sin su permiso.
   - 21-12-2026: se queda en **Vercel** (no Cloudflare Pages), con la misma base de Supabase (proyecto `rutas`).
   - 21-12-2026: el **administrador ve a todos los conductores y auxiliares en vivo en el mapa**; cada uno ve su propia posición.
@@ -118,6 +118,7 @@ Una vez que yo responda, propone cómo quedaría la **Sección 2** y espera mi c
   - 21-12-2026: el redondeo del efectivo (a $00, $50 o $100) se hace solo en el arqueo; la factura no cambia.
   - 21-12-2026: una jornada cerrada se reabre con autorización del conductor (código para el auxiliar, PIN para el conductor), no solo por el administrador.
   - 21-12-2026: cerrar la jornada se confirma en una ventana emergente con la advertencia.
+  - 21-12-2026 (tras la revisión de seguridad): el conductor confirma a su auxiliar antes de que vea las facturas; el auxiliar las ve pero no las cambia ni las quita.
   - 21-12-2026: GPS equilibrado entre precisión y batería (envío por movimiento y con un tiempo mínimo entre envíos, no fijo cada pocos segundos).
 
 ---

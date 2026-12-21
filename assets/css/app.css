@@ -174,3 +174,7 @@ details.fac[open]>summary{margin-bottom:8px}
 .aviso-cierre{border-inline-start:4px solid var(--red);padding:4px 0 4px 12px}
 /* Ventana de la jornada al entrar: espacio entre el texto y los botones. */
 #djAbierta,#fReab{margin-top:12px}
+/* Botones «Confirmar» y «No es mi auxiliar» del aviso del conductor, juntos y sin partirse. */
+.dos-b{display:flex;gap:8px;flex-wrap:wrap}
+/* Valor del pedido con factura al editarlo: no se puede cambiar. */
+#edVal:read-only{background:var(--bg)}

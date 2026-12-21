@@ -87,8 +87,13 @@ function pintar(){
   if(j.rol==='auxiliar')av=E.conductor?`<div class="card compacta">Enlazado con el conductor <b>${esc(E.conductor.nombre)}</b> · placa ${esc(E.conductor.placa)}</div>`:`<div class="card compacta">Aún no hay conductor registrado en la ruta ${esc(j.ruta)} hoy. Te enlazamos apenas inicie su jornada.</div>`;
   else{const a=E.auxiliares||[];av=a.length?'':`<div class="card compacta">Esperando que <b>${esc(j.auxiliar_nombre)}</b> se registre en la ruta ${esc(j.ruta)}.</div>`;
     const dif=a.filter(x=>norm(x.usuario.nombre)!==norm(j.auxiliar_nombre));if(dif.length)av+=`<div class="card compacta alerta">Atención: se enlazó <b>${esc(dif[0].usuario.nombre)}</b>, pero declaraste como auxiliar a <b>${esc(j.auxiliar_nombre)}</b>.</div>`}
+  // conductor: auxiliares enlazados que esperan su confirmación (sin ella no ven las facturas)
+  if(j.rol==='conductor')(E.auxiliares||[]).filter(a=>!a.aux_confirmada).forEach(a=>{av+=`<div class="card compacta aviso-fac"><span>¿<b>${esc(a.usuario.nombre)}</b> es tu auxiliar en la ruta ${esc(j.ruta)}? Hasta que lo confirmes no verá las facturas ni los datos de los clientes.</span><span class="dos-b"><button type="button" class="pri" data-ca="${esc(a.id)}">Confirmar</button><button type="button" data-ra="${esc(a.id)}">No es mi auxiliar</button></span></div>`});
+  // auxiliar sin confirmar: se le explica por qué no ve las facturas
+  if(j.rol==='auxiliar'&&E.conductor&&!E.facturas_ok)av+=`<div class="card compacta">Pide a <b>${esc(E.conductor.nombre)}</b> que te confirme como su auxiliar en su pantalla para ver y cargar las facturas de la ruta.</div>`;
   // aviso para cargar las facturas de la ruta si todavía no hay ninguna
-  if(!j.cerrada&&!(E.facturas||[]).length)av+=`<div class="card compacta aviso-fac"><span>Todavía no hay facturas cargadas para la ruta <b>${esc(j.ruta)}</b>. Cárgalas para registrar cada pedido solo con su número.</span><button type="button" id="avFac">Cargar facturas</button></div>`;
+  $('facDet').classList.toggle('hidden',!E.facturas_ok);
+  if(E.facturas_ok&&!j.cerrada&&!(E.facturas||[]).length)av+=`<div class="card compacta aviso-fac"><span>Todavía no hay facturas cargadas para la ruta <b>${esc(j.ruta)}</b>. Cárgalas para registrar cada pedido solo con su número.</span><button type="button" id="avFac">Cargar facturas</button></div>`;
   // solo se vuelve a pintar si cambió, para no perder el foco del botón con el refresco
   if(avHtml!==av){avHtml=av;$('aviso').innerHTML=av}
   $('fPed').querySelectorAll('input,button').forEach(el=>el.disabled=j.cerrada);
@@ -199,6 +204,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ed]');if(!
   const esp=p.tipo==='especial';$('edNorm').classList.toggle('hidden',esp);$('edEsp').classList.toggle('hidden',!esp);
   $('edValL').textContent=esp?'Valor por unidad ($)':'Valor ($)';$('edDesc').value=p.descripcion||'';$('edCant').value=p.cantidad||1;
   $('edNum').value=p.numero||'';$('edVal').value=Number(esp?p.valor_unitario:p.valor).toLocaleString('es-CO');setM('edMet',p.metodo);const pgs=pagosDe(p);$('edMixF').querySelectorAll('.mixIn').forEach(i=>{const v=p.metodo==='Mixto'?Number(pgs[i.dataset.m]||0):0;i.value=v?v.toLocaleString('es-CO'):''});edMixR();$('edCNeg').value=p.cliente_negocio||'';$('edCNom').value=p.cliente_nombre||'';$('edCDir').value=p.cliente_direccion||'';$('edCTel').value=p.cliente_telefono||'';$('edAnu').checked=false;$('edCod').value='';$('eEd').textContent='';
+  // con factura, el valor y el cliente no se cambian (el servidor también lo impide)
+  const conFac=!esp&&!!facDe(p.numero);$('edVal').readOnly=conFac;$('edFac').classList.toggle('hidden',!conFac);$('edCli').classList.toggle('hidden',conFac);
   const pideCod=!admin&&p.ediciones>=1&&fuente.rol==='auxiliar';
   $('edCodBox').classList.toggle('hidden',!pideCod);
   $('edInfo').textContent=admin?'Como administrador puedes corregir cualquier pedido.':p.ediciones===0?'Tienes una sola edición libre para este pedido.':fuente.rol==='auxiliar'?'Ya usaste la edición libre. Pide al conductor el código de 4 dígitos.':'Ya usaste la edición libre. Solo el administrador puede corregirlo.';
@@ -270,7 +277,7 @@ const facDe=n=>{n=String(n||'').trim();return n?(E&&E.facturas||[]).find(f=>f.nu
 function pintarFacturas(j){const fs=E.facturas||[];
   $('facCnt').textContent=fs.length?`(${fs.length})`:'';
   $('fFac').querySelectorAll('input,button').forEach(el=>el.disabled=j.cerrada);
-  const h=fs.length?fs.slice().reverse().map(f=>`<div class="ped fac${f.usada?' usada':''}"><div><b>Pedido ${esc(f.numero)}</b><div class="s cli-l">${cliTxt(f.negocio,f.encargado,f.direccion,f.telefono)}</div><div class="s">Cargada por ${esc(f.por)} · ${hora(f.creada)}${f.usada?' · Ya registrada':''}</div></div><div class="valor"><span class="v num">${fmt(f.valor)}</span></div>${!f.usada&&!j.cerrada?`<button type="button" data-fq="${esc(f.id)}">Quitar</button>`:'<span></span>'}</div>`).join(''):'<p class="empty">Aún no hay facturas cargadas en esta ruta.</p>';
+  const h=fs.length?fs.slice().reverse().map(f=>`<div class="ped fac${f.usada?' usada':''}"><div><b>Pedido ${esc(f.numero)}</b><div class="s cli-l">${cliTxt(f.negocio,f.encargado,f.direccion,f.telefono)}</div><div class="s">Cargada por ${esc(f.por)} · ${hora(f.creada)}${f.usada?' · Ya registrada':''}</div></div><div class="valor"><span class="v num">${fmt(f.valor)}</span></div>${!f.usada&&!j.cerrada&&j.rol==='conductor'?`<button type="button" data-fq="${esc(f.id)}">Quitar</button>`:'<span></span>'}</div>`).join(''):'<p class="empty">Aún no hay facturas cargadas en esta ruta.</p>';
   if(facHtml!==h){facHtml=h;$('facLista').innerHTML=h}}
 /* Al escribir el número del pedido: si tiene factura, el valor sale de ella y no se piden los datos del cliente. */
 let facAuto=false;
@@ -294,6 +301,9 @@ money($('fVal'));
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-fq]');if(!b)return;
   if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='¿Quitar?';setTimeout(()=>{b.classList.remove('sure');b.textContent='Quitar'},4000);return}
   b.disabled=true;try{E=await rpc('eliminar_factura',{p_token:token,p_factura:b.dataset.fq});pintar()}catch(x){$('eFac').textContent=x.message;b.disabled=false}});
+/* Conductor: confirmar o rechazar al auxiliar que se enlazó a su ruta. */
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-ca],[data-ra]');if(!b)return;
+  b.disabled=true;try{E=await rpc('confirmar_auxiliar',{p_token:token,p_jornada:b.dataset.ca||b.dataset.ra,p_acepta:!!b.dataset.ca});pintar()}catch(x){alertar(x.message)}});
 /* Botón del aviso: abre la tarjeta de facturas y lleva al primer campo. */
 document.addEventListener('click',e=>{if(!e.target.closest('#avFac'))return;$('facDet').open=true;$('facDet').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});$('fNum').focus({preventScroll:true})});
 

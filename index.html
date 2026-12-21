@@ -10,7 +10,7 @@
 <link rel="icon" href="data:,">
 <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/app.css?v=16">
+<link rel="stylesheet" href="assets/css/app.css?v=17">
 </head>
 <body>
 <main>
@@ -174,7 +174,8 @@
       <div class="f"><label for="edCant">Cantidad</label><input id="edCant" class="num" inputmode="numeric"></div>
     </div>
     <div class="f"><label for="edVal" id="edValL">Valor ($)</label><input id="edVal" class="num" inputmode="numeric"></div>
-    <fieldset class="cli">
+    <p class="fac-info hidden" id="edFac">Este pedido tiene factura: el valor y los datos del cliente salen de ella y no se cambian.</p>
+    <fieldset class="cli" id="edCli">
       <legend>Cliente <span class="mute">(opcional)</span></legend>
       <div class="f"><label for="edCNeg">Nombre del negocio</label><input id="edCNeg" maxlength="80" autocomplete="off"></div>
       <div class="f"><label for="edCNom">Dueño o encargado</label><input id="edCNom" maxlength="80" autocomplete="off"></div>
@@ -211,6 +212,6 @@
 </dialog>
 </main>
 
-<script src="assets/js/app.js?v=16"></script>
+<script src="assets/js/app.js?v=17"></script>
 </body>
 </html>
