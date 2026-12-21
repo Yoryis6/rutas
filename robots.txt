@@ -1,7 +1,4 @@
+# Rutas de Reparto es una app interna para conductores y auxiliares: nada de ella va a los buscadores.
+# Además cada respuesta lleva X-Robots-Tag: noindex (vercel.json) y la página <meta name="robots" content="noindex">.
 User-agent: *
-Allow: /
-# Páginas privadas (cuentas, paneles): fuera de los buscadores. Ajustar a las del proyecto.
-Disallow: /panel
-Disallow: /mi-cuenta
-
-Sitemap: https://[PENDIENTE DE CONFIGURAR]/sitemap.xml
+Disallow: /

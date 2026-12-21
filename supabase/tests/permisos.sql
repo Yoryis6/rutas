@@ -84,13 +84,6 @@ exception when others then
   insert into r (prueba, resultado, detalle) values (prueba, 'FALLA', sqlerrm);
 end $$;
 
--- ===================================================== Usuarios de prueba
--- Se crean aquí y desaparecen con el rollback. Agregar los roles del proyecto
--- (técnicos, editores, administradores…) y su fila en la tabla de roles del proyecto.
-insert into auth.users (id, email, aud, role, email_confirmed_at) values
-  ('00000000-0000-0000-0000-00000000c0a1', 'cliente.a@prueba.co', 'authenticated', 'authenticated', now()),
-  ('00000000-0000-0000-0000-00000000c0b2', 'cliente.b@prueba.co', 'authenticated', 'authenticated', now());
-
 -- ===================================================== Reglas generales (valen para todo proyecto)
 insert into r (prueba, resultado, detalle)
 select 'Todas las tablas de public tienen RLS activado',
@@ -115,8 +108,8 @@ select 'El visitante sin sesión no puede cambiar ni borrar ninguna tabla',
 from information_schema.role_table_grants
 where table_schema = 'public' and grantee = 'anon' and privilege_type in ('UPDATE', 'DELETE');
 
--- [PENDIENTE DE CONFIGURAR] tablas donde un visitante sin sesión SÍ puede enviar datos
--- (formularios públicos). Si no hay ninguno, deja la lista vacía: array[]::text[].
+-- Tablas donde un visitante sin sesión SÍ puede enviar datos directamente: ninguna en Rutas
+-- (registrarse y agregar pedidos pasan por funciones, no por las tablas).
 insert into r (prueba, resultado, detalle)
 select 'El visitante solo puede enviar datos a los formularios públicos',
   case when count(*) = 0 then 'OK' else 'FALLA' end,
@@ -125,8 +118,8 @@ from information_schema.role_table_grants
 where table_schema = 'public' and grantee = 'anon' and privilege_type = 'INSERT'
   and not (table_name = any (array[]::text[]));
 
--- [PENDIENTE DE CONFIGURAR] políticas abiertas a visitantes «sin condición» (qual = true) que
--- son intencionales, como leer textos públicos. Formato 'tabla.politica'.
+-- Políticas abiertas a visitantes «sin condición» que sean intencionales: ninguna en Rutas
+-- (sus tablas no tienen políticas). Formato 'tabla.politica'.
 insert into r (prueba, resultado, detalle)
 select 'No hay políticas abiertas a visitantes fuera de las permitidas',
   case when count(*) = 0 then 'OK' else 'FALLA' end,
@@ -136,32 +129,121 @@ where schemaname = 'public' and 'anon' = any (roles)
   and (qual = 'true' or with_check = 'true')
   and not ((tablename || '.' || policyname) = any (array[]::text[]));
 
--- ===================================================== Pruebas por tabla (EJEMPLO)
--- Copiar, quitar las dos rayas «--» y ajustar a cada tabla del proyecto. Ejemplo con una
--- tabla public.solicitudes donde cada cliente solo ve y cambia lo suyo:
---
--- select pg_temp.salir();
--- insert into public.solicitudes (usuario_id, mensaje)
---   values ('00000000-0000-0000-0000-00000000c0a1', 'PRUEBA-A');      -- dato de prueba (dueño)
---
--- select pg_temp.visitante();
--- select pg_temp.sin_lectura('El visitante NO ve las solicitudes',
---   'select count(*) from public.solicitudes where mensaje = ''PRUEBA-A''');
--- select pg_temp.sin_escritura('El visitante NO crea solicitudes',
---   'insert into public.solicitudes (mensaje) values (''PRUEBA-X'')');
---
--- select pg_temp.salir();
--- select pg_temp.entrar('00000000-0000-0000-0000-00000000c0b2');      -- cliente B
--- select pg_temp.sin_lectura('El cliente B NO ve las solicitudes de A',
---   'select count(*) from public.solicitudes where mensaje = ''PRUEBA-A''');
--- select pg_temp.sin_escritura('El cliente B NO cambia lo ajeno',
---   'update public.solicitudes set mensaje = ''cambiado'' where mensaje = ''PRUEBA-A''');
---
--- select pg_temp.salir();
--- select pg_temp.entrar('00000000-0000-0000-0000-00000000c0a1');      -- cliente A
--- insert into r (prueba, resultado, detalle)
--- select 'El cliente A ve su solicitud', case when count(*) = 1 then 'OK' else 'FALLA' end, count(*) || ' visibles'
--- from public.solicitudes where mensaje = 'PRUEBA-A';
+-- ===================================================== Pruebas de Rutas de Reparto
+-- La app no usa las cuentas de Supabase (auth.users): todos llegan a la API como «anon» con la
+-- clave publicable, y la seguridad está en dos capas:
+--   1) Las tablas tienen RLS sin reglas y sin permisos para anon: nadie las lee ni las cambia
+--      directamente.
+--   2) Todo pasa por funciones «security definer» que reciben el token de sesión (tabla tokens)
+--      y revisan qué puede hacer esa persona.
+-- Aquí se ataca cada capa como lo haría alguien con la clave publicable (que es pública).
+
+create temp table tk (quien text primary key, token uuid) on commit drop;
+grant all on tk to anon;
+
+-- El rol actual NO debe poder hacer la orden: OK si la base la rechaza con cualquier error
+-- (las funciones de la app avisan con «raise exception»).
+create function pg_temp.debe_fallar(prueba text, orden text) returns void
+language plpgsql as $$
+begin
+  execute orden;
+  insert into r (prueba, resultado, detalle) values (prueba, 'FALLA', 'se permitió');
+exception when others then
+  insert into r (prueba, resultado, detalle) values (prueba, 'OK', 'rechazado: ' || sqlerrm);
+end $$;
+
+-- ----- Capa 1: tablas cerradas para el visitante (la clave publicable)
+select pg_temp.visitante();
+select pg_temp.sin_lectura('El visitante NO lee usuarios (cédulas, celulares, PIN cifrados)', 'select count(*) from public.usuarios');
+select pg_temp.sin_lectura('El visitante NO lee tokens de sesión', 'select count(*) from public.tokens');
+select pg_temp.sin_lectura('El visitante NO lee jornadas', 'select count(*) from public.jornadas');
+select pg_temp.sin_lectura('El visitante NO lee pedidos', 'select count(*) from public.pedidos');
+select pg_temp.sin_lectura('El visitante NO lee el historial de cambios', 'select count(*) from public.historial');
+select pg_temp.sin_lectura('El visitante NO lee arqueos', 'select count(*) from public.arqueos');
+select pg_temp.sin_escritura('El visitante NO crea usuarios directamente (por ejemplo, un administrador)',
+  'insert into public.usuarios (cedula, nombre, celular, pin_hash, rol, es_admin) values (''99999000099'', ''Intruso Prueba'', ''3000000000'', ''x'', ''admin'', true)');
+select pg_temp.sin_escritura('El visitante NO se da permiso de administrador', 'update public.usuarios set es_admin = true');
+select pg_temp.sin_escritura('El visitante NO crea tokens de sesión', 'insert into public.tokens (usuario_id) select id from public.usuarios limit 1');
+select pg_temp.sin_escritura('El visitante NO cambia pedidos', 'update public.pedidos set valor = 1');
+select pg_temp.sin_escritura('El visitante NO borra pedidos', 'delete from public.pedidos');
+select pg_temp.sin_escritura('El visitante NO borra el historial de cambios', 'delete from public.historial');
+select pg_temp.sin_escritura('El visitante NO reabre jornadas cerradas', 'update public.jornadas set cerrada = false');
+select pg_temp.sin_escritura('El visitante NO agrega billeteras', 'insert into public.metodos_pago (nombre, orden) values (''PRUEBA-BILLETERA'', 99)');
+select pg_temp.sin_escritura('El visitante NO borra billeteras', 'delete from public.metodos_pago');
+
+-- ----- Capa 2: las funciones de la app
+select pg_temp.salir();
+insert into r (prueba, resultado, detalle)
+select 'Las funciones internas (empiezan por _) no se pueden llamar desde la API',
+  case when count(*) = 0 then 'OK' else 'FALLA' end, coalesce(string_agg(p.proname, ', '), '')
+from pg_proc p join pg_namespace s on s.oid = p.pronamespace
+where s.nspname = 'public' and p.proname like '\_%'
+  and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'));
+
+insert into r (prueba, resultado, detalle)
+select 'Toda función «security definer» fija su search_path (no se le puede colar otra tabla)',
+  case when count(*) = 0 then 'OK' else 'FALLA' end, coalesce(string_agg(p.proname, ', '), '')
+from pg_proc p join pg_namespace s on s.oid = p.pronamespace
+where s.nspname = 'public' and p.prosecdef
+  and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%');
+
+select pg_temp.visitante();
+select pg_temp.debe_fallar('Sin token válido NO se ve el estado de nadie', 'select public.estado(gen_random_uuid())');
+select pg_temp.debe_fallar('Sin token válido NO se ven jornadas', 'select public.mis_jornadas(gen_random_uuid())');
+select pg_temp.debe_fallar('Sin token válido NO se agregan pedidos', 'select public.agregar_pedido(gen_random_uuid(), ''1'', 1000, ''Efectivo'')');
+select pg_temp.debe_fallar('NO se puede registrar alguien como administrador', 'select public.registrar(''99999000003'', ''Intruso Prueba'', ''3000000003'', ''1234'', ''admin'')');
+
+-- Dos conductores de prueba (desaparecen con el rollback). Se registran como lo haría la página.
+select pg_temp.con_permiso('Un visitante puede registrarse como conductor (A)',
+  'insert into tk select ''A'', (public.registrar(''99999000001'', ''Conductor Prueba A'', ''3000000001'', ''1234'', ''conductor'')->>''token'')::uuid');
+select pg_temp.con_permiso('Un visitante puede registrarse como conductor (B)',
+  'insert into tk select ''B'', (public.registrar(''99999000002'', ''Conductor Prueba B'', ''3000000002'', ''5678'', ''conductor'')->>''token'')::uuid');
+select pg_temp.debe_fallar('NO se registra dos veces la misma cédula', 'select public.registrar(''99999000001'', ''Otro Nombre Prueba'', ''3000000009'', ''0000'', ''conductor'')');
+
+insert into r (prueba, resultado, detalle)
+select 'Con PIN equivocado NO se entra', case when public.ingresar('99999000001', '0000') ? 'error' then 'OK' else 'FALLA' end, '';
+insert into r (prueba, resultado, detalle)
+select 'Con el PIN correcto sí se entra', case when public.ingresar('99999000001', '1234') ? 'token' then 'OK' else 'FALLA' end, '';
+select pg_temp.salir();
+insert into r (prueba, resultado, detalle)
+select 'El PIN se guarda cifrado (nunca el número)', case when count(*) = 2 then 'OK' else 'FALLA' end, count(*) || ' de 2'
+from public.usuarios where cedula in ('99999000001', '99999000002') and pin_hash like '$2%' and pin_hash not in ('1234', '5678');
+
+select pg_temp.visitante();
+select pg_temp.con_permiso('El conductor A inicia su jornada',
+  'select public.iniciar_jornada((select token from tk where quien = ''A''), ''ZZPRUEBA1'', ''PRU123'', ''Auxiliar Prueba'')');
+select pg_temp.con_permiso('El conductor A agrega un pedido',
+  'select public.agregar_pedido((select token from tk where quien = ''A''), ''PRUEBA-1'', 15000, ''Efectivo'')');
+select pg_temp.debe_fallar('Otro conductor NO toma la misma ruta el mismo día',
+  'select public.iniciar_jornada((select token from tk where quien = ''B''), ''ZZPRUEBA1'', ''PRU456'', ''Auxiliar Prueba'')');
+select pg_temp.debe_fallar('Un valor negativo NO se acepta',
+  'select public.agregar_pedido((select token from tk where quien = ''A''), ''PRUEBA-2'', -5000, ''Efectivo'')');
+
+select pg_temp.salir();
+create temp table ids on commit drop as
+select j.id as jornada, (select p.id from public.pedidos p where p.jornada_id = j.id and p.numero = 'PRUEBA-1') as pedido
+from public.jornadas j join public.usuarios u on u.id = j.usuario_id where u.cedula = '99999000001';
+grant select on ids to anon;
+
+select pg_temp.visitante();
+select pg_temp.debe_fallar('El conductor B NO ve la jornada de A',
+  'select public.ver_jornada((select token from tk where quien = ''B''), (select jornada from ids))');
+select pg_temp.debe_fallar('El conductor B NO edita los pedidos de A',
+  'select public.editar_pedido((select token from tk where quien = ''B''), (select pedido from ids), ''PRUEBA-1'', 1, ''Efectivo'', false, null, null, null, null)');
+select pg_temp.debe_fallar('El conductor B NO ve todas las jornadas (solo el administrador)',
+  'select public.admin_jornadas((select token from tk where quien = ''B''))');
+select pg_temp.debe_fallar('El conductor B NO reabre jornadas (solo el administrador)',
+  'select public.admin_reabrir((select token from tk where quien = ''B''), (select jornada from ids))');
+insert into r (prueba, resultado, detalle)
+select 'El historial de B no muestra jornadas de A',
+  case when jsonb_array_length(public.mis_jornadas((select token from tk where quien = 'B'))) = 0 then 'OK' else 'FALLA' end, '';
+insert into r (prueba, resultado, detalle)
+select 'El conductor A sí ve su jornada',
+  case when public.ver_jornada((select token from tk where quien = 'A'), (select jornada from ids)) ? 'pedidos' then 'OK' else 'FALLA' end, '';
+
+select pg_temp.con_permiso('El conductor A cierra sesión', 'select public.salir((select token from tk where quien = ''A''))');
+select pg_temp.debe_fallar('Después de cerrar sesión, ese token ya no sirve',
+  'select public.estado((select token from tk where quien = ''A''))');
 
 -- ===================================================== Resultado
 select pg_temp.salir();

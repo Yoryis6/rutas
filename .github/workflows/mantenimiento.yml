@@ -104,7 +104,7 @@ jobs:
           semgrep scan
           --config p/default --config p/owasp-top-ten --config p/javascript
           --config p/python --config p/secrets
-          --exclude public/vendor --exclude node_modules --exclude dist
+          --exclude public/vendor --exclude assets/vendor --exclude node_modules --exclude dist
           --error
 
   secretos:
@@ -158,7 +158,10 @@ jobs:
       - uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # 12.6.2
         with:
           urls: ${{ steps.lista.outputs.urls }}
-          configPath: ./lighthouserc.json
+          # App privada (variable SITIO_PRIVADO=si en GitHub): no debe salir en Google, así que
+          # «noindex» baja la nota de buscadores a propósito y esa categoría solo avisa (igual que
+          # la Iglesia Roca de Salvación; anotado en docs/mantenimiento.md, «Falsos positivos»).
+          configPath: ${{ vars.SITIO_PRIVADO == 'si' && './lighthouserc-revision.json' || './lighthouserc.json' }}
           runs: 3
           uploadArtifacts: true
           temporaryPublicStorage: true
@@ -185,6 +188,10 @@ jobs:
             echo "::error::Falta Content-Security-Policy"; falta=1
           fi
           echo "$H" | grep -qiE "^(server|x-powered-by):.*[0-9]" && echo "::warning::El servidor revela su versión" || true
+          # App privada: toda la dirección debe pedir a los buscadores que no la indexen.
+          if [ "${{ vars.SITIO_PRIVADO }}" = "si" ]; then
+            echo "$H" | grep -qi "^x-robots-tag:.*noindex" || { echo "::error::La app es privada y la portada no lleva X-Robots-Tag: noindex"; falta=1; }
+          fi
           for p in ${{ vars.PAGINAS_PRIVADAS }}; do
             P=$(curl -sSI "${URL%/}/$p" | tr -d '\r')
             echo "$P" | grep -qi "^cache-control:.*no-store" || { echo "::error::/$p debe llevar Cache-Control: no-store"; falta=1; }

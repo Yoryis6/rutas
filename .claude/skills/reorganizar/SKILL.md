@@ -6,7 +6,7 @@ description: Guía para reorganizar o limpiar código sin romper el sitio, las c
 # Reorganizar código sin romper nada
 
 1. **Antes de tocar código**
-   - Busca quién usa la función, clase o archivo (`git grep "nombre"`): páginas, `public/js/`, `public/css/`, `scripts/` y `supabase/`.
+   - Busca quién usa la función, clase o archivo (`git grep "nombre"`): páginas, `assets/js/`, `assets/css/`, `scripts/` y `supabase/`.
    - No cambies nombres de columnas o tablas de Supabase ni direcciones públicas sin actualizar todas sus referencias (y `_headers`, `_redirects`, `robots.txt` y `sitemap.xml`).
    - Si un script busca textos exactos en otros archivos, no cambies espacios ni saltos de línea en lo que busca.
 2. **Durante el cambio**

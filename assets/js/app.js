@@ -70,12 +70,12 @@ function pintar(){
   let chips=`<span class="chip">${fechaLarga(j.fecha)}</span>`;
   if(j.rol==='conductor')chips+=`<span class="chip">Placa ${esc(j.placa)}</span>`;
   if(j.cerrada)chips+=`<span class="chip warn">Jornada cerrada</span>`;
-  $('bWho').innerHTML+=`<div style="margin-top:6px">${chips}</div>`;
+  $('bWho').innerHTML+=`<div class="mt6">${chips}</div>`;
   // aviso de enlace
   let av='';
-  if(j.rol==='auxiliar')av=E.conductor?`<div class="card" style="padding:12px 16px">Enlazado con el conductor <b>${esc(E.conductor.nombre)}</b> · placa ${esc(E.conductor.placa)}</div>`:`<div class="card" style="padding:12px 16px">Aún no hay conductor registrado en la ruta ${esc(j.ruta)} hoy. Te enlazamos apenas inicie su jornada.</div>`;
-  else{const a=E.auxiliares||[];av=a.length?'':`<div class="card" style="padding:12px 16px">Esperando que <b>${esc(j.auxiliar_nombre)}</b> se registre en la ruta ${esc(j.ruta)}.</div>`;
-    const dif=a.filter(x=>norm(x.usuario.nombre)!==norm(j.auxiliar_nombre));if(dif.length)av+=`<div class="card" style="padding:12px 16px;border:2px solid var(--red)">Atención: se enlazó <b>${esc(dif[0].usuario.nombre)}</b>, pero declaraste como auxiliar a <b>${esc(j.auxiliar_nombre)}</b>.</div>`}
+  if(j.rol==='auxiliar')av=E.conductor?`<div class="card compacta">Enlazado con el conductor <b>${esc(E.conductor.nombre)}</b> · placa ${esc(E.conductor.placa)}</div>`:`<div class="card compacta">Aún no hay conductor registrado en la ruta ${esc(j.ruta)} hoy. Te enlazamos apenas inicie su jornada.</div>`;
+  else{const a=E.auxiliares||[];av=a.length?'':`<div class="card compacta">Esperando que <b>${esc(j.auxiliar_nombre)}</b> se registre en la ruta ${esc(j.ruta)}.</div>`;
+    const dif=a.filter(x=>norm(x.usuario.nombre)!==norm(j.auxiliar_nombre));if(dif.length)av+=`<div class="card compacta alerta">Atención: se enlazó <b>${esc(dif[0].usuario.nombre)}</b>, pero declaraste como auxiliar a <b>${esc(j.auxiliar_nombre)}</b>.</div>`}
   $('aviso').innerHTML=av;
   $('fPed').querySelectorAll('input,button').forEach(el=>el.disabled=j.cerrada);
   $('bCerrar').classList.toggle('hidden',j.cerrada);
@@ -92,7 +92,7 @@ function pintar(){
   $('auxBox').classList.toggle('hidden',j.rol!=='conductor'||!auxs.length);
   $('tRuta').classList.toggle('hidden',j.rol!=='conductor'||!auxs.length);
   if(j.rol==='conductor'&&auxs.length){
-    $('auxCont').innerHTML=auxs.map(a=>{const t=totales(a.pedidos);return `<h3>${esc(a.usuario.nombre)} · ${pl(t.n)} ${a.cerrada?'<span class="chip warn">Cerrada</span>':''}</h3><div class="pair" style="margin-bottom:8px"><div><span class="mute" style="font-size:14px">Efectivo</span><div class="big num" style="font-size:26px">${fmt(t.ef)}</div></div><div><span class="mute" style="font-size:14px">Billeteras</span><div class="big num" style="font-size:26px">${fmt(t.dig)}</div><small class="mute">${desgl(t)}</small></div></div>${listaPedidos(a.pedidos,false)}${arqTxt(a)}`}).join('');
+    $('auxCont').innerHTML=auxs.map(a=>{const t=totales(a.pedidos);return `<h3>${esc(a.usuario.nombre)} · ${pl(t.n)} ${a.cerrada?'<span class="chip warn">Cerrada</span>':''}</h3><div class="pair pie8"><div><span class="mute fs14">Efectivo</span><div class="big num fs26">${fmt(t.ef)}</div></div><div><span class="mute fs14">Billeteras</span><div class="big num fs26">${fmt(t.dig)}</div><small class="mute">${esc(desgl(t))}</small></div></div>${listaPedidos(a.pedidos,false)}${arqTxt(a)}`}).join('');
     const ta=auxs.reduce((s,a)=>{const t=totales(a.pedidos);s.ef+=t.ef;s.dig+=t.dig;s.n+=t.n;return s},{ef:0,dig:0,n:0});
     $('tRuta').innerHTML=`<span>Total de la ruta (conductor + auxiliar)</span><div class="big num">${fmt(T.ef+T.dig+ta.ef+ta.dig)}</div><small>${pl(T.n+ta.n)} · Efectivo ${fmt(T.ef+ta.ef)} · Billeteras ${fmt(T.dig+ta.dig)}</small>`;
   }
@@ -112,7 +112,7 @@ const detCnt=T=>[`${T.ncon} con número`,...(T.nesp?[`${T.nesp} ${T.nesp===1?'es
 const desgl=T=>{const l=Object.entries(T.por).filter(([k,v])=>k!=='Efectivo'&&v>0).map(([k,v])=>`${k} ${fmt(v)}`);return l.length?l.join(' · '):pl(T.cnq)};
 const pl=n=>n+(n===1?' pedido':' pedidos');
 const arqTot=a=>a?DEN.reduce((s,d)=>s+(num(a.cantidades?.[d])*d),0)+Number(a.monedas||0):0;
-const arqTxt=j=>j.arqueo?`<p class="mute" style="font-size:14px">Arqueo contado: <b class="num">${fmt(arqTot(j.arqueo))}</b> · actualizado ${hora(j.arqueo.actualizado)}</p>`:'';
+const arqTxt=j=>j.arqueo?`<p class="mute fs14">Arqueo contado: <b class="num">${fmt(arqTot(j.arqueo))}</b> · actualizado ${hora(j.arqueo.actualizado)}</p>`:'';
 function listaPedidos(ps,editable,rolJ,admin){
   if(!ps||!ps.length)return '<p class="empty">Sin pedidos todavía.</p>';
   return ps.slice().reverse().map(p=>{
@@ -120,7 +120,7 @@ function listaPedidos(ps,editable,rolJ,admin){
     const btn=(editable&&!p.anulado)||admin?`<button type="button" data-ed="${esc(p.id)}">${!admin&&p.ediciones>=1?(rolJ==='auxiliar'?'Editar (código)':'Editar (admin)'):'Editar'}</button>`:'<span></span>';
     const tit=p.tipo==='especial'?`${esc(p.descripcion)} × ${p.cantidad}`:`Pedido ${esc(p.numero)}`;
     const det=(p.tipo==='especial'?` · ${p.cantidad} × ${fmt(p.valor_unitario)}`:'')+(p.metodo==='Mixto'?' · '+Object.entries(pagosDe(p)).map(([k,v])=>`${esc(k)} ${fmt(v)}`).join(' + '):'');
-    return `<div class="ped ${p.anulado?'anul':''}"><div><b>${tit}</b><div class="s">${hora(p.creado)}${det}${nota?' · '+nota:''}</div></div><div style="display:grid;justify-items:end;gap:4px"><span class="v num">${fmt(p.valor)}</span><span class="tag ${esc(p.metodo)}">${esc(p.metodo)}</span></div>${btn}</div>`}).join('');
+    return `<div class="ped ${p.anulado?'anul':''}"><div><b>${tit}</b><div class="s">${hora(p.creado)}${det}${nota?' · '+nota:''}</div></div><div class="valor"><span class="v num">${fmt(p.valor)}</span><span class="tag ${esc(p.metodo)}">${esc(p.metodo)}</span></div>${btn}</div>`}).join('');
 }
 
 /* ===== iniciar jornada ===== */
@@ -197,7 +197,7 @@ setInterval(()=>{if($('codBox').classList.contains('hidden')||$('vMain').classLi
 
 /* ===== arqueo ===== */
 let arqListo=false,arqT=null;
-$('billetes').innerHTML=DEN.map(d=>`<div class="den"><div class="num" style="font-weight:600">${fmt(d)}</div><input class="num" id="b${d}" inputmode="numeric" placeholder="0" aria-label="Cantidad de billetes de ${fmt(d)}"><div class="st num" id="s${d}">$0</div></div>`).join('');
+$('billetes').innerHTML=DEN.map(d=>`<div class="den"><div class="num b6">${fmt(d)}</div><input class="num" id="b${d}" inputmode="numeric" placeholder="0" aria-label="Cantidad de billetes de ${fmt(d)}"><div class="st num" id="s${d}">$0</div></div>`).join('');
 money($('mon'));
 DEN.forEach(d=>$('b'+d).addEventListener('input',e=>{e.target.value=num(e.target.value)||'';arqCambio()}));
 $('mon').addEventListener('input',arqCambio);
@@ -215,7 +215,7 @@ function arqueo(){
 
 /* ===== cerrar jornada ===== */
 dosToques($('bCerrar'),'Toca otra vez: ya no podrás modificarla',async()=>{try{E=await rpc('cerrar_jornada',{p_token:token});arqListo=false;pintar()}catch(x){alertar(x.message)}});
-const alertar=m=>{$('aviso').innerHTML=`<div class="card" style="padding:12px 16px;border:2px solid var(--red)">${esc(m)}</div>`};
+const alertar=m=>{$('aviso').innerHTML=`<div class="card compacta alerta">${esc(m)}</div>`};
 
 /* ===== Excel ===== */
 function hojaPedidos(j){return [['Fecha','Hora de registro','Tipo','# Pedido o producto','Cantidad','Valor unitario','Valor total','Método de pago','Pagado en efectivo',...BILL().map(m=>'Pagado por '+m),'Estado','Ediciones','Última modificación'],
@@ -252,7 +252,7 @@ function pintarHist(){const d=$('hDesde').value,h=$('hHasta').value,q=$('hRuta')
   $('hRes').innerHTML=`<b>${l.length} ${l.length===1?'jornada':'jornadas'}</b> en ${dias.length} ${dias.length===1?'día':'días'} · ${pl(sum(l,'pedidos'))} · ${fmt(sum(l,'total'))}`;
   $('hLista').innerHTML=dias.map(f=>{const g=l.filter(j=>j.fecha===f);
     return `<div class="hdia"><b>${fechaLarga(f)}</b><span>${pl(sum(g,'pedidos'))} · ${fmt(sum(g,'total'))}</span></div>`+g.map(j=>{const ef=Number(j.efectivo||0),tot=Number(j.total||0);
-      return `<div class="jl"><div><b>Ruta ${esc(j.ruta)}${hAdm?' · '+esc(j.nombre):''}</b> <span class="est${j.cerrada?'':' ab'}">${j.cerrada?'Cerrada':'Abierta'}</span><div class="mute" style="font-size:14px">${j.rol==='conductor'?'Conductor'+(j.placa?' · '+esc(j.placa):''):'Auxiliar'} · ${pl(j.pedidos||0)} · <b style="color:var(--ink)">${fmt(tot)}</b></div><div class="mute" style="font-size:13px">Efectivo ${fmt(ef)} · Billeteras ${fmt(tot-ef)}</div></div><button type="button" data-jv="${esc(j.id)}">Ver</button></div>`}).join('')}).join('')}
+      return `<div class="jl"><div><b>Ruta ${esc(j.ruta)}${hAdm?' · '+esc(j.nombre):''}</b> <span class="est${j.cerrada?'':' ab'}">${j.cerrada?'Cerrada':'Abierta'}</span><div class="mute fs14">${j.rol==='conductor'?'Conductor'+(j.placa?' · '+esc(j.placa):''):'Auxiliar'} · ${pl(j.pedidos||0)} · <b class="tinta">${fmt(tot)}</b></div><div class="mute fs13">Efectivo ${fmt(ef)} · Billeteras ${fmt(tot-ef)}</div></div><button type="button" data-jv="${esc(j.id)}">Ver</button></div>`}).join('')}).join('')}
 ['hDesde','hHasta'].forEach(id=>$(id).addEventListener('change',pintarHist));
 $('hRuta').addEventListener('input',pintarHist);
 $('hLimpiar').onclick=()=>{$('hDesde').value='';$('hHasta').value='';$('hRuta').value='';pintarHist()};
@@ -261,10 +261,10 @@ $('hVolver').onclick=()=>{edJornada=null;pintar()};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-jv]');if(b)verJornada(b.dataset.jv)});
 async function verJornada(id){let j;try{j=await rpc('ver_jornada',{p_token:token,p_jornada:id})}catch(x){$('hDet').innerHTML=`<p class="err">${esc(x.message)}</p>`;$('hDet').classList.remove('hidden');return}
   edJornada=j;const admin=esAdmin(),t=totales(j.pedidos);
-  $('hDet').innerHTML=`<h2>Ruta ${esc(j.ruta)} · ${esc(j.usuario.nombre)}</h2><p class="mute" style="margin-top:-6px">${fechaLarga(j.fecha)} · ${j.rol==='conductor'?'Conductor, placa '+esc(j.placa):'Auxiliar'} · inició ${hora(j.creada)}${j.cerrada?' · cerró '+hora(j.cerrada_en):''}</p>
-    <div class="pair" style="margin:12px 0"><div><span class="mute" style="font-size:14px">Efectivo</span><div class="big num" style="font-size:26px">${fmt(t.ef)}</div></div><div><span class="mute" style="font-size:14px">Billeteras</span><div class="big num" style="font-size:26px">${fmt(t.dig)}</div><small class="mute">${desgl(t)}</small></div></div>
-    <p style="margin:0 0 8px"><b>${pl(t.n)}</b> <span class="mute">· ${detCnt(t)}</span></p>${arqTxt(j)}${listaPedidos(j.pedidos,false,j.rol,admin)}
-    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button type="button" id="hExcel">Exportar a Excel</button>${admin&&j.cerrada?'<button type="button" id="hReabrir">Reabrir jornada</button>':''}</div>`;
+  $('hDet').innerHTML=`<h2>Ruta ${esc(j.ruta)} · ${esc(j.usuario.nombre)}</h2><p class="mute sube">${fechaLarga(j.fecha)} · ${j.rol==='conductor'?'Conductor, placa '+esc(j.placa):'Auxiliar'} · inició ${hora(j.creada)}${j.cerrada?' · cerró '+hora(j.cerrada_en):''}</p>
+    <div class="pair my12"><div><span class="mute fs14">Efectivo</span><div class="big num fs26">${fmt(t.ef)}</div></div><div><span class="mute fs14">Billeteras</span><div class="big num fs26">${fmt(t.dig)}</div><small class="mute">${esc(desgl(t))}</small></div></div>
+    <p class="mb8"><b>${pl(t.n)}</b> <span class="mute">· ${detCnt(t)}</span></p>${arqTxt(j)}${listaPedidos(j.pedidos,false,j.rol,admin)}
+    <div class="botones-det"><button type="button" id="hExcel">Exportar a Excel</button>${admin&&j.cerrada?'<button type="button" id="hReabrir">Reabrir jornada</button>':''}</div>`;
   $('hDet').classList.remove('hidden');ajustar();$('hDet').scrollIntoView({behavior:'smooth'});
   $('hExcel').onclick=()=>window.XLSX?exportar(j,j.auxiliares):null;
   if($('hReabrir'))$('hReabrir').onclick=async()=>{await rpc('admin_reabrir',{p_token:token,p_jornada:j.id});verJornada(j.id)};

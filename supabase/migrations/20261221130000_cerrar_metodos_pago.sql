@@ -1,0 +1,13 @@
+-- Cierra la tabla de billeteras (metodos_pago) para la API.
+--
+-- Problema (encontrado el 21-12-2026 con supabase/tests/permisos.sql): la tabla se creó en la
+-- migración 20261219192754_billeteras.sql y conservó los permisos que Supabase da por defecto a
+-- anon y authenticated en cada tabla nueva: SELECT, INSERT, UPDATE, DELETE, TRUNCATE, TRIGGER y
+-- REFERENCES. RLS (activo y sin reglas) frenaba leer, agregar, cambiar y borrar, pero TRUNCATE se
+-- salta RLS: cualquiera con la clave publicable (que va en la página) podía vaciar la lista de
+-- billeteras. Las demás tablas de la app ya estaban cerradas.
+--
+-- La página no usa la tabla directamente: lee las billeteras con la función estado(), que es
+-- «security definer» y no necesita estos permisos. Para agregar una billetera se sigue usando el
+-- SQL Editor de Supabase (docs/sitio-actual.md).
+revoke all on table public.metodos_pago from anon, authenticated;

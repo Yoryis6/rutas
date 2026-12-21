@@ -1,7 +1,7 @@
 # Sitio actual (Rutas de Reparto) traído al proyecto
 
 Copia del código que está publicado en https://rutas-de-reparto.vercel.app, traída el 20-12-2026
-para formalizar el proyecto con la plantilla. Desde el 20-12-2026 lo publicado sale de estos mismos archivos (`index.html`, `public/js/app.js`, `vercel.json`).
+para formalizar el proyecto con la plantilla. Desde el 20-12-2026 lo publicado sale de estos mismos archivos (`index.html`, `assets/`, `vercel.json`; hasta el 21-12-2026 el código estaba en `public/js/app.js`).
 El nombre visible de la app es «Rutas de Reparto» (antes «Cuentas de la ruta»).
 
 ## Qué se trajo
@@ -9,7 +9,7 @@ El nombre visible de la app es «Rutas de Reparto» (antes «Cuentas de la ruta�
 | Archivo | Qué es |
 |---|---|
 | `index.html` | La página completa: ingreso, registro, jornada, pedidos, arqueo, historial y edición |
-| `public/js/app.js` | Toda la lógica: conexión con Supabase, totales, billeteras, pago mixto, Excel, código del conductor |
+| `assets/js/app.js` | Toda la lógica: conexión con Supabase, totales, billeteras, pago mixto, Excel, código del conductor |
 | `vercel.json` | Configuración de Vercel: cabeceras y redirección de la dirección anterior |
 | `supabase/migrations/2026121915….sql` | Las 6 migraciones aplicadas en la base, copiadas tal como están en Supabase y en orden |
 
@@ -21,10 +21,11 @@ El nombre visible de la app es «Rutas de Reparto» (antes «Cuentas de la ruta�
   La página usa la clave publicable (`sb_publishable_…`), que puede estar en el código.
 - **Configuración publicada en Vercel:** el `vercel.json` de la raíz del proyecto (el mismo que está en línea).
 - **Ojo con la carpeta `public/` en Vercel:** Vercel no publica lo que está dentro de una carpeta llamada `public`
-  en un sitio sin compilación (el 20-12-2026 la app quedó en blanco por eso). Por eso, al publicar se sube también
-  una copia de `public/js/app.js` en la raíz como `app.js`, y `vercel.json` redirige internamente `/public/js/app.js`
-  a `/app.js`. En la configuración del proyecto en Vercel, la carpeta de salida es `.` (la raíz).
-  Cuando se publique desde GitHub, el paso de compilación debe hacer esa copia (o mover el código a otra carpeta, por ejemplo `assets/`).
+  en un sitio sin compilación (el 20-12-2026 la app quedó en blanco por eso). Desde el 21-12-2026 el código está en
+  `assets/` y ya no hay carpeta `public/` ni copia `app.js` en la raíz. `vercel.json` le dice a Vercel que compile con
+  `bash scripts/build-site.sh` y publique `dist/` (solo `index.html`, `assets/`, `robots.txt` y `.well-known/`; nunca
+  `docs/`, `supabase/` ni la configuración). Por eso ya no se publica subiendo 3 archivos sueltos: se publica el
+  proyecto completo (desde GitHub o con la herramienta de Vercel) y Vercel arma `dist/`.
 
 
 ## Cómo está armada la seguridad de la base
@@ -36,12 +37,12 @@ El nombre visible de la app es «Rutas de Reparto» (antes «Cuentas de la ruta�
 - Las billeteras están en la tabla `metodos_pago`. Para agregar una no hay que cambiar la página:
   `insert into public.metodos_pago (nombre, orden) values ('NombreBilletera', 5);`
 
-## Diferencias con las reglas de la plantilla (para corregir al adaptar)
+## Diferencias con las reglas de la plantilla (corregidas el 21-12-2026)
 
-1. Las letras (Inter, Inter Tight) se cargan desde Google Fonts; la plantilla pide alojarlas en el sitio.
-2. Excel se genera con `xlsx 0.18.5` desde cdnjs; la plantilla solo permite scripts propios y esa versión tiene fallas conocidas.
-3. El sitio no tiene todavía la CSP ni las cabeceras completas de `opcional/vercel.json`.
-4. `supabase/tests/permisos.sql` aún no tiene pruebas para las tablas de estas migraciones.
+1. ~~Letras desde Google Fonts~~ → alojadas en `assets/fonts/` (los mismos archivos que entregaba Google).
+2. ~~`xlsx 0.18.5` desde cdnjs~~ → SheetJS 0.20.3 guardada en `assets/vendor/xlsx/`.
+3. ~~Sin CSP ni cabeceras completas~~ → en `vercel.json`; los estilos se pasaron a `assets/css/app.css` para que la CSP no permita estilos en línea.
+4. ~~`permisos.sql` sin pruebas de la app~~ → 44 ataques simulados; encontraron los permisos abiertos de `metodos_pago` (migración `20261221130000_cerrar_metodos_pago.sql`).
 
 ## Historial de jornadas (20-12-2026)
 - El botón **Historial** (y «Ver jornadas pasadas» en la pantalla de iniciar jornada) muestra todas las jornadas pasadas agrupadas por día,
@@ -51,4 +52,4 @@ El nombre visible de la app es «Rutas de Reparto» (antes «Cuentas de la ruta�
 - El administrador tiene un botón aparte, **Administración**, que muestra todas las jornadas (`admin_jornadas`).
 - Migración: `20261221045106_historial_solo_propio`.
 - Base de datos: migración `20261221044350_historial_jornadas` (la función `mis_jornadas` devuelve además `propia`, `placa` y `efectivo`).
-- Al publicar en Vercel solo se suben `index.html`, `app.js` (copia de `public/js/app.js`) y `vercel.json`.
+- Al publicar, Vercel compila el proyecto y publica `dist/` (ver «Ojo con la carpeta `public/`» arriba).

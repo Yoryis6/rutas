@@ -118,10 +118,12 @@ se anota aquí y se configura en el archivo indicado. **Nunca se agrega una exce
 | axe-core (`scripts/accesibilidad.cjs`) | Avisos «por revisar» (`incomplete`): contraste de texto sobre fotos, videos o fondos | axe no puede medir el contraste encima de una imagen o un video y pide revisarlo a mano; solo las violaciones cuentan como error. Se revisan a mano cada trimestre (teclado y lector de pantalla) | `scripts/accesibilidad.cjs` (los lista como aviso) |
 | Semgrep | `puppeteer-goto-injection` en `scripts/accesibilidad.cjs` | El script solo abre direcciones del servidor local de la prueba (`http://localhost:8099/<página>.html`) y rechaza cualquier otra antes de abrirla | Comentario `nosemgrep` en esa única línea |
 | OWASP ZAP | «Cross-Origin-Embedder-Policy Header Missing» (COEP) | COEP `require-corp` bloquearía las imágenes y videos de otros dominios (Supabase Storage) que no envían `Cross-Origin-Resource-Policy` | No se agrega (aviso de ZAP, no bloquea) |
-| | | | |
+| Semgrep | Hallazgos dentro de `assets/vendor/` (SheetJS minificado) | Es una librería de terceros guardada tal cual (`xlsx.full.min.js` 0.20.3 de cdn.sheetjs.com); sus fallas conocidas las revisa Retire.js sobre `dist/`, y se actualiza bajando la versión nueva | `--exclude assets/vendor` en `mantenimiento.yml` |
+| Lighthouse | Nota de buscadores (SEO) baja | La app es interna: lleva `noindex` y `robots.txt` con «Disallow: /» a propósito, para que no salga en Google. Con `SITIO_PRIVADO=si` esa categoría solo avisa; las otras tres siguen siendo error | `lighthouserc-revision.json` |
 
 ## 8. Bitácora
 
 | Fecha | Tarea | Resultado | Acción tomada |
 |---|---|---|---|
-| | | | |
+| 2026-12-21 | Activar el mantenimiento igual que TYGUAS e Infinity | HTML válido, axe 0 violaciones (ingreso, conductor, edición e historial; 1280 y 390 px), Retire.js sin vulnerabilidades, CSP estricta sin bloqueos y la app idéntica píxel a píxel | Estilos a `assets/css/app.css`, letras y SheetJS 0.20.3 en el sitio, cabeceras en `vercel.json`, `robots.txt` cerrado, flujo complementario activo |
+| 2026-12-21 | `permisos.sql` contra la base real (sin dejar datos) | 41 OK, 3 FALLA: `metodos_pago` con permisos por defecto para `anon` y `authenticated` (incluido TRUNCATE) | Migración `20261221130000_cerrar_metodos_pago.sql` (probada dentro de una transacción deshecha: la app sigue cargando billeteras y registrando pedidos mixtos). Pendiente de aplicar con el «sí» del usuario |
