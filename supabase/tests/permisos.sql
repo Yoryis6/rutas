@@ -297,6 +297,33 @@ insert into r (prueba, resultado, detalle)
 select 'Con su PIN el conductor A reabre su jornada',
   case when public.reabrir_jornada((select token from tk where quien = 'A'), '1234')->'jornada'->>'cerrada' = 'false' then 'OK' else 'FALLA' end, '';
 
+-- Devoluciones y cambios (migración devoluciones_y_cambios, 22-12-2026). PRUEBA-1 vale 15.000 en efectivo.
+select pg_temp.sin_lectura('El visitante NO lee devoluciones ni cambios', 'select count(*) from public.novedades');
+select pg_temp.sin_escritura('El visitante NO escribe devoluciones directamente en la tabla',
+  'insert into public.novedades (pedido_id, tipo, producto, valor, usuario_id) values ((select pedido from ids), ''devolucion'', ''Prueba'', 1, gen_random_uuid())');
+select pg_temp.con_permiso('El conductor A registra una devolución de 5.000 en su pedido',
+  'select public.registrar_novedad((select token from tk where quien = ''A''), (select pedido from ids), ''devolucion'', ''Producto Prueba'', null, 5000)');
+select pg_temp.debe_fallar('Una devolución mayor que lo que falta por cobrar NO se acepta',
+  'select public.registrar_novedad((select token from tk where quien = ''A''), (select pedido from ids), ''devolucion'', ''Producto Prueba'', null, 20000)');
+select pg_temp.debe_fallar('Un cambio sin el producto que se entrega NO se acepta',
+  'select public.registrar_novedad((select token from tk where quien = ''A''), (select pedido from ids), ''cambio'', ''Producto Prueba'', null, 1000)');
+select pg_temp.debe_fallar('El conductor B NO registra devoluciones en pedidos de A',
+  'select public.registrar_novedad((select token from tk where quien = ''B''), (select pedido from ids), ''devolucion'', ''Producto Prueba'', null, 100)');
+select pg_temp.debe_fallar('El visitante NO llama la función interna que reparte el pago neto',
+  'select public._pago_neto(''Efectivo'', null, 1)');
+insert into r (prueba, resultado, detalle)
+select 'Con la devolución, el pedido cobra el neto (15.000 − 5.000 = 10.000 en efectivo)',
+  case when (select p->'pagos' from jsonb_array_elements(public.estado((select token from tk where quien = 'A'))->'jornada'->'pedidos') p
+    where p->>'numero' = 'PRUEBA-1') = '{"Efectivo":10000}'::jsonb then 'OK' else 'FALLA' end, '';
+select pg_temp.salir();
+create temp table nov on commit drop as select id from public.novedades where pedido_id = (select pedido from ids);
+grant select on nov to anon;
+select pg_temp.visitante();
+select pg_temp.debe_fallar('El conductor B NO quita devoluciones de A',
+  'select public.quitar_novedad((select token from tk where quien = ''B''), (select id from nov))');
+select pg_temp.con_permiso('El conductor A quita su devolución',
+  'select public.quitar_novedad((select token from tk where quien = ''A''), (select id from nov))');
+
 select pg_temp.con_permiso('El conductor A cierra sesión', 'select public.salir((select token from tk where quien = ''A''))');
 select pg_temp.debe_fallar('Después de cerrar sesión, ese token ya no sirve',
   'select public.estado((select token from tk where quien = ''A''))');

@@ -102,9 +102,10 @@ function pintar(){
   const T=totales(j.pedidos);
   $('tEf').textContent=fmt(T.ef);$('cEf').textContent=pl(T.cef);
   $('tNq').textContent=fmt(T.dig);$('cNq').textContent=desgl(T);
-  $('tAll').textContent=fmt(T.ef+T.dig);$('cAll').textContent=T.ult?'Último: '+hora(T.ult):'Sin pedidos aún';
+  $('tAll').textContent=fmt(T.ef+T.dig);$('cAll').textContent=(T.dev?`Devoluciones ${fmt(T.dev)} · `:'')+(T.ult?'Último: '+hora(T.ult):'Sin pedidos aún');
   $('tCnt').textContent=T.n;$('cCnt').textContent=detCnt(T);
   $('lista').innerHTML=listaPedidos(j.pedidos,!j.cerrada,j.rol);
+  $('bNov').classList.toggle('hidden',j.cerrada||!j.pedidos.some(p=>!p.anulado));
   $('sugList').innerHTML=[...new Set(['Ancheta',...(j.sugerencias||[])])].map(d=>`<option value="${esc(d)}">`).join('');
   // conductor: código y auxiliar en vivo
   // el código se ve aunque la jornada esté cerrada: el auxiliar lo necesita para reabrir la suya
@@ -124,12 +125,16 @@ function pintar(){
   if(preg&&!$('dJor').open)preguntarJornada();
 }
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
-const pagosDe=p=>p.pagos&&Object.keys(p.pagos).length?p.pagos:{[p.metodo==='Mixto'?'Efectivo':p.metodo]:Number(p.valor)};
+/* Neto a cobrar = valor de la factura − devoluciones. Los pagos guardados ya suman el neto. */
+const neto=p=>Number(p.valor)-Number(p.devuelto||0);
+const pagosDe=p=>p.pagos&&Object.keys(p.pagos).length?p.pagos:neto(p)>0?{[p.metodo==='Mixto'?'Efectivo':p.metodo]:neto(p)}:{};
 const pEf=p=>Number(pagosDe(p).Efectivo||0);
 const totales=ps=>{const a=(ps||[]).filter(p=>!p.anulado),por={};a.forEach(p=>Object.entries(pagosDe(p)).forEach(([k,v])=>por[k]=(por[k]||0)+Number(v)));
   const ef=por.Efectivo||0,dig=Object.entries(por).filter(([k])=>k!=='Efectivo').reduce((t,[,v])=>t+v,0);
   const es=a.filter(p=>p.tipo==='especial'),ult=a.reduce((m,p)=>p.creado>m?p.creado:m,'');
-  return{ef,dig,nq:dig,por,cef:a.filter(p=>pEf(p)>0).length,cnq:a.filter(p=>Number(p.valor)>pEf(p)).length,n:a.length,ncon:a.length-es.length,nesp:es.length,und:es.reduce((t,p)=>t+Number(p.cantidad||1),0),nanul:(ps||[]).filter(p=>p.anulado).length,ult}};
+  const nvs=a.flatMap(p=>p.novedades||[]),devs=nvs.filter(n=>n.tipo==='devolucion'),cams=nvs.filter(n=>n.tipo==='cambio');
+  return{ef,dig,nq:dig,por,bruto:a.reduce((t,p)=>t+Number(p.valor),0),dev:a.reduce((t,p)=>t+Number(p.devuelto||0),0),ndev:devs.length,cam:cams.reduce((t,n)=>t+Number(n.valor),0),ncam:cams.length,
+    cef:a.filter(p=>pEf(p)>0).length,cnq:a.filter(p=>neto(p)>pEf(p)).length,n:a.length,ncon:a.length-es.length,nesp:es.length,und:es.reduce((t,p)=>t+Number(p.cantidad||1),0),nanul:(ps||[]).filter(p=>p.anulado).length,ult}};
 const detCnt=T=>[`${T.ncon} con número`,...(T.nesp?[`${T.nesp} ${T.nesp===1?'especial':'especiales'} (${T.und} und.)`]:[]),...(T.nanul?[`${T.nanul} ${T.nanul===1?'anulado':'anulados'}`]:[])].join(' · ');
 const desgl=T=>{const l=Object.entries(T.por).filter(([k,v])=>k!=='Efectivo'&&v>0).map(([k,v])=>`${k} ${fmt(v)}`);return l.length?l.join(' · '):pl(T.cnq)};
 const pl=n=>n+(n===1?' pedido':' pedidos');
@@ -143,7 +148,11 @@ function listaPedidos(ps,editable,rolJ,admin){
     const tit=p.tipo==='especial'?`${esc(p.descripcion)} × ${p.cantidad}`:`Pedido ${esc(p.numero)}`;
     const cli=cliTxt(p.cliente_negocio,p.cliente_nombre,p.cliente_direccion,p.cliente_telefono);
     const det=(p.tipo==='especial'?` · ${p.cantidad} × ${fmt(p.valor_unitario)}`:'')+(p.metodo==='Mixto'?' · '+Object.entries(pagosDe(p)).map(([k,v])=>`${esc(k)} ${fmt(v)}`).join(' + '):'');
-    return `<div class="ped ${p.anulado?'anul':''}"><div><b>${tit}</b>${cli?`<div class="s cli-l">${cli}</div>`:''}<div class="s">${hora(p.creado)}${det}${nota?' · '+nota:''}</div></div><div class="valor"><span class="v num">${fmt(p.valor)}</span><span class="tag ${esc(p.metodo)}">${esc(p.metodo)}</span></div>${btn}</div>`}).join('');
+    // devoluciones (bajan el cobro) y cambios (solo control), con «Quitar» mientras la jornada está abierta
+    const nov=(p.novedades||[]).map(n=>`<div class="s nov">${n.tipo==='devolucion'?`Devolución: ${esc(n.producto)} · <b class="num">−${fmt(n.valor)}</b>`:`Cambio: ${esc(n.producto)} → ${esc(n.producto_nuevo)} · ${fmt(n.valor)}`}${editable&&!p.anulado&&!admin?` <button type="button" class="mini" data-nq="${esc(n.id)}">Quitar</button>`:''}</div>`).join('');
+    const bnv=editable&&!p.anulado&&!admin?`<button type="button" class="mini" data-nv="${esc(p.id)}">Devolución o cambio</button>`:'';
+    const dev=Number(p.devuelto||0)?`<small class="mute num">de ${fmt(p.valor)}</small>`:'';
+    return `<div class="ped ${p.anulado?'anul':''}"><div><b>${tit}</b>${cli?`<div class="s cli-l">${cli}</div>`:''}<div class="s">${hora(p.creado)}${det}${nota?' · '+nota:''}</div>${nov}${bnv}</div><div class="valor"><span class="v num">${fmt(neto(p))}</span>${dev}<span class="tag ${esc(p.metodo)}">${esc(p.metodo)}</span></div>${btn}</div>`}).join('');
 }
 
 /* ===== iniciar jornada ===== */
@@ -194,7 +203,9 @@ $('fPed').addEventListener('submit',async e=>{e.preventDefault();const m=getM('p
 
 /* ===== edición ===== */
 const edTotal=()=>edP&&edP.tipo==='especial'?num($('edCant').value)*num($('edVal').value):num($('edVal').value);
-const edMixR=()=>{$('edEfR').textContent=fmt(Math.max(0,edTotal()-sumO(leerMix('edMixF'))))};
+/* Con devoluciones, el pago se reparte sobre el neto (valor − lo devuelto). */
+const edNeto=()=>edTotal()-Number(edP&&edP.devuelto||0);
+const edMixR=()=>{$('edEfR').textContent=fmt(Math.max(0,edNeto()-sumO(leerMix('edMixF'))))};
 money($('edVal'));
 ['edVal','edCant'].forEach(i=>$(i).addEventListener('input',()=>edMixR()));let edP=null,edJornada=null;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ed]');if(!b)return;
@@ -213,7 +224,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ed]');if(!
   $('dEd').showModal()});
 $('edCan').onclick=()=>$('dEd').close();
 $('fEd').addEventListener('submit',async e=>{e.preventDefault();const em=getM('edMet'),epg=em==='Mixto'?leerMix('edMixF'):null;
-  if(epg&&!$('edAnu').checked){const er=validaMix(epg,edTotal());if(er){$('eEd').textContent=er;return}}
+  if(epg&&!$('edAnu').checked){const er=validaMix(epg,edNeto());if(er){$('eEd').textContent=er;return}}
   const ecl=leerCli('edCNeg','edCNom','edCDir','edCTel'),ece=$('edAnu').checked?'':errCli(ecl);if(ece){$('eEd').textContent=ece;return}
   try{await rpc('editar_pedido',{p_token:token,p_pedido:edP.id,p_numero:$('edNum').value,p_valor:num($('edVal').value),p_metodo:em,p_anular:$('edAnu').checked,p_codigo:$('edCod').value||null,p_descripcion:$('edDesc').value||null,p_cantidad:num($('edCant').value)||null,p_pagos:epg,p_cliente:ecl});
     $('dEd').close();if(!$('vHist').classList.contains('hidden')&&edJornada)verJornada(edJornada.id);else refrescar()}catch(x){$('eEd').textContent=x.message}});
@@ -307,20 +318,57 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-ca],
 /* Botón del aviso: abre la tarjeta de facturas y lleva al primer campo. */
 document.addEventListener('click',e=>{if(!e.target.closest('#avFac'))return;$('facDet').open=true;$('facDet').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});$('fNum').focus({preventScroll:true})});
 
+/* ===== devoluciones y cambios (imprevistos en la entrega) ===== */
+let nvP=null;
+const nvTipo=seg('nvTipo',()=>nvModo());
+function nvModo(){const dev=nvTipo.get()==='devolucion';$('nvProdL').textContent=dev?'Producto devuelto':'Producto que sale';
+  $('nvNuevoBox').classList.toggle('hidden',dev);$('nvValL').textContent=dev?'Valor devuelto ($)':'Valor del producto ($)';nvResumen()}
+function nvResumen(){if(!nvP){$('nvRes').textContent='';return}const v=num($('nvVal').value),n=neto(nvP);
+  $('nvRes').textContent=nvTipo.get()==='devolucion'?(v?`A cobrar: ${fmt(n)} → ${fmt(Math.max(0,n-v))}`:`Falta por cobrar: ${fmt(n)}`):'El cambio queda anotado para control; el valor a cobrar no cambia.'}
+money($('nvVal'));$('nvVal').addEventListener('input',()=>{$('eNv').textContent='';nvResumen()});
+/* La devolución o el cambio se aplica a un pedido concreto: se pide su número y se busca en la jornada. */
+function nvInfoDe(p){const c=[p.cliente_negocio,p.cliente_nombre].filter(Boolean).join(' · ');
+  return (p.tipo==='especial'?`${p.descripcion} × ${p.cantidad}`:`Pedido ${p.numero}`)+` · factura ${fmt(p.valor)}`+(Number(p.devuelto||0)?` · falta por cobrar ${fmt(neto(p))}`:'')+(c?` · ${c}`:'')}
+function nvBuscar(){const v=$('nvNum').value.trim();$('eNv').textContent='';
+  nvP=v&&E.jornada?E.jornada.pedidos.find(p=>p.tipo!=='especial'&&!p.anulado&&String(p.numero).trim()===v)||null:null;
+  $('nvInfo').textContent=nvP?nvInfoDe(nvP):v?'No hay un pedido con ese número en tu jornada de hoy. Primero regístralo.':'Escribe el número del pedido al que se le aplica.';nvResumen()}
+$('nvNum').addEventListener('input',nvBuscar);
+function nvAbrir(p){['nvProd','nvNuevo','nvVal'].forEach(i=>$(i).value='');$('eNv').textContent='';nvTipo.set('devolucion');
+  const n=$('nvNum');n.readOnly=!!(p&&p.tipo==='especial');n.value=p?(p.tipo==='especial'?p.descripcion:p.numero):'';
+  if(p&&p.tipo==='especial'){nvP=p;$('nvInfo').textContent=nvInfoDe(p)}else nvBuscar();
+  nvModo();$('dNov').showModal();if(!p)n.focus()}
+$('bNov').onclick=()=>{if(E&&E.jornada)nvAbrir(null)};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-nv]');if(!b||!E.jornada)return;const p=E.jornada.pedidos.find(x=>x.id===b.dataset.nv);if(p)nvAbrir(p)});
+$('nvCan').onclick=()=>$('dNov').close();
+$('fNov').addEventListener('submit',async e=>{e.preventDefault();$('eNv').textContent='';
+  const dev=nvTipo.get()==='devolucion',pr=$('nvProd').value.trim(),nu=$('nvNuevo').value.trim(),v=num($('nvVal').value);
+  const er=!nvP?'Escribe un número de pedido de tu jornada de hoy.':!pr?'Escribe el nombre del producto.':!dev&&!nu?'Escribe el producto que se entrega a cambio.':!v?'Escribe el valor.':dev&&v>neto(nvP)?`Lo devuelto no puede superar lo que falta por cobrar (${fmt(neto(nvP))}).`:'';
+  if(er){$('eNv').textContent=er;return}
+  $('nvOk').disabled=true;
+  try{E=await rpc('registrar_novedad',{p_token:token,p_pedido:nvP.id,p_tipo:nvTipo.get(),p_producto:pr,p_producto_nuevo:dev?null:nu,p_valor:v});$('dNov').close();pintar()}
+  catch(x){$('eNv').textContent=x.message}finally{$('nvOk').disabled=false}});
+/* Quitar una devolución o un cambio anotado por error: se toca dos veces para confirmar. */
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-nq]');if(!b)return;
+  if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='¿Quitar?';setTimeout(()=>{b.classList.remove('sure');b.textContent='Quitar'},4000);return}
+  b.disabled=true;try{E=await rpc('quitar_novedad',{p_token:token,p_novedad:b.dataset.nq});pintar()}catch(x){alertar(x.message);b.disabled=false}});
+
 /* ===== Excel ===== */
-function hojaPedidos(j){return [['Fecha','Hora de registro','Tipo','# Pedido o producto','Negocio','Dueño o encargado','Dirección','Teléfono','Cantidad','Valor unitario','Valor total','Método de pago','Pagado en efectivo',...BILL().map(m=>'Pagado por '+m),'Estado','Ediciones','Última modificación'],
-  ...j.pedidos.map(p=>{const es=p.tipo==='especial';return [new Date(p.creado).toLocaleDateString('es-CO',{timeZone:TZ}),hora(p.creado),es?'Producto especial':'Pedido',es?p.descripcion:p.numero,p.cliente_negocio||'',p.cliente_nombre||'',p.cliente_direccion||'',p.cliente_telefono||'',p.cantidad||1,Number(p.valor_unitario||p.valor),Number(p.valor),p.metodo,pEf(p),...BILL().map(m=>Number(pagosDe(p)[m]||0)),p.anulado?'Anulado':'Activo',p.ediciones,fechaHora(p.actualizado)]})]}
+function hojaPedidos(j){return [['Fecha','Hora de registro','Tipo','# Pedido o producto','Negocio','Dueño o encargado','Dirección','Teléfono','Cantidad','Valor unitario','Valor factura','Devoluciones','Valor neto','Método de pago','Pagado en efectivo',...BILL().map(m=>'Pagado por '+m),'Estado','Ediciones','Última modificación'],
+  ...j.pedidos.map(p=>{const es=p.tipo==='especial';return [new Date(p.creado).toLocaleDateString('es-CO',{timeZone:TZ}),hora(p.creado),es?'Producto especial':'Pedido',es?p.descripcion:p.numero,p.cliente_negocio||'',p.cliente_nombre||'',p.cliente_direccion||'',p.cliente_telefono||'',p.cantidad||1,Number(p.valor_unitario||p.valor),Number(p.valor),Number(p.devuelto||0),neto(p),p.metodo,pEf(p),...BILL().map(m=>Number(pagosDe(p)[m]||0)),p.anulado?'Anulado':'Activo',p.ediciones,fechaHora(p.actualizado)]})]}
 function hojaHistorial(j){const mp=o=>o.metodo!=='Mixto'?o.metodo:o.pagos?`Mixto (${Object.entries(o.pagos).map(([k,v])=>k+' '+fmt(v)).join(' + ')})`:`Mixto (Nequi ${fmt(o.pago_nequi)} + efectivo ${fmt(o.pago_efectivo)})`;const f=o=>!o?'':o.tipo==='especial'?`${o.descripcion} × ${o.cantidad} (${fmt(o.valor_unitario)} c/u) · ${fmt(o.valor)} · ${mp(o)}`:`#${o.numero} · ${fmt(o.valor)} · ${mp(o)}`;return [['Fecha y hora','Acción','Antes','Después','Hecho por','Autorizado por'],...j.historial.map(h=>[fechaHora(h.fecha),h.accion,f(h.antes),f(h.despues),h.por,h.autorizado_por||''])]}
+/* Hoja con cada devolución y cambio de la jornada. */
+function hojaNovedades(j){return [['Hora','# Pedido o producto','Tipo','Producto','Producto entregado a cambio','Valor','Registrado por','Estado del pedido'],
+  ...j.pedidos.flatMap(p=>(p.novedades||[]).map(n=>[hora(n.creada),p.tipo==='especial'?p.descripcion:p.numero,n.tipo==='devolucion'?'Devolución':'Cambio',n.producto,n.producto_nuevo||'',Number(n.valor),n.por||'',p.anulado?'Anulado':'Activo']))]}
 function hojaResumen(j){const t=totales(j.pedidos),a=j.arqueo,c=arqTot(a),er=efRed(j.pedidos);
   const r=[['Rutas de Reparto'],[],['Fecha',fechaLarga(j.fecha)],['Nombre',j.usuario.nombre],['Cédula',j.usuario.cedula],['Celular',j.usuario.celular],['Rol',j.rol==='conductor'?'Conductor':'Auxiliar'],['Ruta',j.ruta]];
   if(j.rol==='conductor')r.push(['Placa',j.placa],['Auxiliar declarado',j.auxiliar_nombre]);
-  r.push(['Inicio de jornada',fechaHora(j.creada)],['Cierre de jornada',j.cerrada?fechaHora(j.cerrada_en):'Abierta'],[],['Efectivo',t.ef,pl(t.cef)],...BILL().map(m=>[m,t.por[m]||0]),['Total billeteras',t.dig],['Total',t.ef+t.dig],[],['Pedidos realizados',t.n],['Con número',t.ncon],['Productos especiales',t.nesp,t.und+' unidades'],['Anulados',t.nanul],[],['Arqueo','Cantidad','Total']);
+  r.push(['Inicio de jornada',fechaHora(j.creada)],['Cierre de jornada',j.cerrada?fechaHora(j.cerrada_en):'Abierta'],[],['Valor de las facturas',t.bruto],['Devoluciones',t.dev,t.ndev+(t.ndev===1?' devolución':' devoluciones')],['Total neto a cobrar',t.bruto-t.dev],['Cambios (control; no cambian el cobro)',t.cam,t.ncam+(t.ncam===1?' cambio':' cambios')],[],['Efectivo',t.ef,pl(t.cef)],...BILL().map(m=>[m,t.por[m]||0]),['Total billeteras',t.dig],['Gran total cobrado',t.ef+t.dig],[],['Pedidos realizados',t.n],['Con número',t.ncon],['Productos especiales',t.nesp,t.und+' unidades'],['Anulados',t.nanul],[],['Arqueo','Cantidad','Total']);
   DEN.forEach(d=>{const n=num(a?.cantidades?.[d]);r.push([fmt(d),n,n*d])});
   r.push(['Monedas','',Number(a?.monedas||0)],['Total contado','',c],['Efectivo esperado (redondeado a $00, $50 o $100)','',er],[c-er<0?'Falta':c-er>0?'Sobra':'Cuadra','',Math.abs(c-er)]);return r}
 function exportar(j,auxs){
   const wb=XLSX.utils.book_new(),add=(rows,n,w)=>{const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=(w||[22,18,14,14,16,12,10,22]).map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,n.slice(0,31))};
-  add(hojaResumen(j),'Resumen',[22,28,16]);add(hojaPedidos(j),'Pedidos',[12,14,16,22,24,24,32,13,9,13,13,14,14,...BILL().map(()=>14),10,10,20]);add(hojaHistorial(j),'Historial',[22,10,28,28,24,28]);
-  (auxs||[]).forEach((a,i)=>{const s=auxs.length>1?' '+(i+1):'';add(hojaResumen(a),'Auxiliar resumen'+s,[22,28,16]);add(hojaPedidos(a),'Auxiliar pedidos'+s,[12,14,16,22,24,24,32,13,9,13,13,14,14,...BILL().map(()=>14),10,10,20]);add(hojaHistorial(a),'Auxiliar historial'+s,[22,10,28,28,24,28])});
+  add(hojaResumen(j),'Resumen',[22,28,16]);add(hojaPedidos(j),'Pedidos',[12,14,16,22,24,24,32,13,9,13,13,13,13,14,14,...BILL().map(()=>14),10,10,20]);add(hojaHistorial(j),'Historial',[22,10,28,28,24,28]);add(hojaNovedades(j),'Devoluciones y cambios',[10,20,14,28,28,12,24,14]);
+  (auxs||[]).forEach((a,i)=>{const s=auxs.length>1?' '+(i+1):'';add(hojaResumen(a),'Auxiliar resumen'+s,[22,28,16]);add(hojaPedidos(a),'Auxiliar pedidos'+s,[12,14,16,22,24,24,32,13,9,13,13,13,13,14,14,...BILL().map(()=>14),10,10,20]);add(hojaHistorial(a),'Auxiliar historial'+s,[22,10,28,28,24,28]);add(hojaNovedades(a),'Auxiliar devoluciones'+s,[10,20,14,28,28,12,24,14])});
   XLSX.writeFile(wb,`Ruta_${j.ruta}_${j.usuario.nombre.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ0-9]+/g,'_')}_${j.fecha}.xlsx`);
 }
 // La librería de Excel (310 KB) se descarga solo al exportar, no en cada visita: así la página abre más rápido.
@@ -353,7 +401,7 @@ function pintarHist(){const d=$('hDesde').value,h=$('hHasta').value,q=$('hRuta')
   $('hRes').innerHTML=`<b>${l.length} ${l.length===1?'jornada':'jornadas'}</b> en ${dias.length} ${dias.length===1?'día':'días'} · ${pl(sum(l,'pedidos'))} · ${fmt(sum(l,'total'))}`;
   $('hLista').innerHTML=dias.map(f=>{const g=l.filter(j=>j.fecha===f);
     return `<div class="hdia"><b>${fechaLarga(f)}</b><span>${pl(sum(g,'pedidos'))} · ${fmt(sum(g,'total'))}</span></div>`+g.map(j=>{const ef=Number(j.efectivo||0),tot=Number(j.total||0);
-      return `<div class="jl"><div><b>Ruta ${esc(j.ruta)}${hAdm?' · '+esc(j.nombre):''}</b> <span class="est${j.cerrada?'':' ab'}">${j.cerrada?'Cerrada':'Abierta'}</span><div class="mute fs14">${j.rol==='conductor'?'Conductor'+(j.placa?' · '+esc(j.placa):''):'Auxiliar'} · ${pl(j.pedidos||0)} · <b class="tinta">${fmt(tot)}</b></div><div class="mute fs13">Efectivo ${fmt(ef)} · Billeteras ${fmt(tot-ef)}</div></div><button type="button" data-jv="${esc(j.id)}">Ver</button></div>`}).join('')}).join('')}
+      return `<div class="jl"><div><b>Ruta ${esc(j.ruta)}${hAdm?' · '+esc(j.nombre):''}</b> <span class="est${j.cerrada?'':' ab'}">${j.cerrada?'Cerrada':'Abierta'}</span><div class="mute fs14">${j.rol==='conductor'?'Conductor'+(j.placa?' · '+esc(j.placa):''):'Auxiliar'} · ${pl(j.pedidos||0)} · <b class="tinta">${fmt(tot)}</b></div><div class="mute fs13">Efectivo ${fmt(ef)} · Billeteras ${fmt(tot-ef)}${Number(j.devuelto)?' · Devoluciones '+fmt(j.devuelto):''}</div></div><button type="button" data-jv="${esc(j.id)}">Ver</button></div>`}).join('')}).join('')}
 ['hDesde','hHasta'].forEach(id=>$(id).addEventListener('change',pintarHist));
 $('hRuta').addEventListener('input',pintarHist);
 $('hLimpiar').onclick=()=>{$('hDesde').value='';$('hHasta').value='';$('hRuta').value='';pintarHist()};

@@ -178,3 +178,18 @@ details.fac[open]>summary{margin-bottom:8px}
 .dos-b{display:flex;gap:8px;flex-wrap:wrap}
 /* Valor del pedido con factura al editarlo: no se puede cambiar. */
 #edVal:read-only{background:var(--bg)}
+
+/* Fase 3 (22-12-2026): devoluciones y cambios. Botones pequeños dentro de cada pedido
+   («Devolución o cambio» y «Quitar»), para no competir con «Editar». */
+.ped button.mini{min-height:36px;padding:0 10px;font-size:13px;margin-top:6px}
+/* Cada devolución o cambio en su propia línea debajo del pedido; en celular el botón «Quitar»
+   pasa al lado o debajo del texto sin partir el valor. */
+.ped .nov{margin-top:4px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}
+.ped .nov button.mini{margin-top:0}
+/* «de $85.642» debajo del valor neto cuando hubo devoluciones. */
+.ped .valor small{font-size:12px}
+/* El título «Mis pedidos» comparte fila con el botón «Devolución o cambio»; se devuelve
+   el espacio que el título pierde con .m0 antes de la lista. */
+.cabeza + #lista{margin-top:12px}
+/* El número de un producto especial no se puede cambiar en la ventana: se ve atenuado. */
+#nvNum:read-only{background:var(--bg);color:var(--mute)}

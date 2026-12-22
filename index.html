@@ -10,7 +10,7 @@
 <link rel="icon" href="data:,">
 <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/app.css?v=17">
+<link rel="stylesheet" href="assets/css/app.css?v=18">
 </head>
 <body>
 <main>
@@ -128,7 +128,7 @@
     </div>
   </div>
 
-  <section class="card"><h2>Mis pedidos</h2><div id="lista"></div></section>
+  <section class="card"><div class="cabeza"><h2 class="m0">Mis pedidos</h2><button type="button" id="bNov" class="hidden">Devolución o cambio</button></div><div id="lista"></div></section>
   <section class="card hidden" id="auxBox"><h2>Auxiliar en vivo</h2><p class="mute sube">Solo lectura. Se actualiza cada pocos segundos.</p><div id="auxCont"></div></section>
 
   <section class="card">
@@ -191,6 +191,21 @@
   </form>
 </dialog>
 
+<dialog id="dNov" aria-labelledby="nvTit">
+  <form id="fNov" autocomplete="off">
+    <h2 id="nvTit">Devolución o cambio</h2>
+    <div class="f"><label for="nvNum"># de pedido o factura</label><input id="nvNum" maxlength="30" inputmode="numeric" aria-describedby="nvInfo"></div>
+    <p class="mute sube fs14" id="nvInfo" role="status"></p>
+    <div class="seg" id="nvTipo"><button type="button" data-v="devolucion" aria-pressed="true">Devolución</button><button type="button" data-v="cambio" aria-pressed="false">Cambio</button></div>
+    <div class="f"><label for="nvProd" id="nvProdL">Producto devuelto</label><input id="nvProd" maxlength="80"></div>
+    <div class="f hidden" id="nvNuevoBox"><label for="nvNuevo">Producto que se entrega a cambio</label><input id="nvNuevo" maxlength="80"></div>
+    <div class="f"><label for="nvVal" id="nvValL">Valor devuelto ($)</label><input id="nvVal" class="num" inputmode="numeric"></div>
+    <p class="mute fs14" id="nvRes" role="status"></p>
+    <div class="dos"><button type="button" id="nvCan">Cancelar</button><button class="pri" type="submit" id="nvOk">Guardar</button></div>
+    <p class="err" id="eNv" role="alert"></p>
+  </form>
+</dialog>
+
 <dialog id="dCerrar" aria-labelledby="crTit">
   <h2 id="crTit">¿Cerrar la jornada de hoy?</h2>
   <p class="aviso-cierre">Al cerrarla ya no podrás agregar ni editar pedidos ni cambiar el arqueo. Para volver a abrirla necesitarás la autorización del conductor.</p>
@@ -212,6 +227,6 @@
 </dialog>
 </main>
 
-<script src="assets/js/app.js?v=17"></script>
+<script src="assets/js/app.js?v=18"></script>
 </body>
 </html>
