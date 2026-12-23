@@ -333,12 +333,19 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Guía de pentesting (23-12-2026): el ataque activo se hace sobre una copia de pruebas.
+      # La dirección llega por variable de entorno y se valida: escribirla directo en el comando
+      # permitiría colar órdenes (lo detectó Semgrep el 23-12-2026). Si no es https:// válida, no hay ataque.
       - name: Objetivo del ataque
+        env:
+          OBJETIVO: ${{ inputs.objetivo_activo }}
+          SITIO: ${{ vars.SITIO_URL }}
         run: |
-          if [ -z "${{ inputs.objetivo_activo }}" ]; then
-            echo "::warning::El ataque activo va contra el sitio en vivo (${{ vars.SITIO_URL }}). Mejor indicar una copia de pruebas en «objetivo_activo»."
+          if [ -z "$OBJETIVO" ]; then
+            echo "::warning::El ataque activo va contra el sitio en vivo ($SITIO). Mejor indicar una copia de pruebas en «objetivo_activo»."
+          elif [[ "$OBJETIVO" =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._~/-]*)?$ ]]; then
+            echo "Objetivo: $OBJETIVO"
           else
-            echo "Objetivo: ${{ inputs.objetivo_activo }}"
+            echo "::error::«objetivo_activo» debe ser una dirección https:// válida"; exit 1
           fi
       - uses: zaproxy/action-full-scan@3c58388149901b9a03b7718852c5ba889646c27c # v0.13.0
         with:
