@@ -328,6 +328,33 @@ select pg_temp.con_permiso('El conductor A cierra sesión', 'select public.salir
 select pg_temp.debe_fallar('Después de cerrar sesión, ese token ya no sirve',
   'select public.estado((select token from tk where quien = ''A''))');
 
+-- Límite general de intentos de ingreso (migración limite_intentos_ingreso, 23-12-2026).
+-- Va al final porque deja el ingreso en pausa dentro de esta transacción (que se deshace).
+select pg_temp.visitante();
+select pg_temp.sin_lectura('El visitante NO lee los intentos de ingreso (direcciones IP)', 'select count(*) from public.intentos_ingreso');
+select pg_temp.sin_escritura('El visitante NO borra los intentos de ingreso', 'delete from public.intentos_ingreso');
+select pg_temp.debe_fallar('El visitante NO llama la función interna que anota los fallos', 'select public._fallo_ingreso(''203.0.113.50'')');
+-- La IP sale de cf-connecting-ip (la pone Cloudflare); el primer valor de x-forwarded-for lo inventa quien llama.
+select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.77","x-forwarded-for":"198.51.100.1, 203.0.113.77"}', true);
+select count(public.ingresar('99999000077', '0000')) as fallos_de_prueba from generate_series(1, 10);
+insert into r (prueba, resultado, detalle)
+select 'Tras 10 fallos desde una misma IP, esa IP NO entra ni con el PIN correcto',
+  case when public.ingresar('99999000002', '5678')->>'error' like '%este equipo%' then 'OK' else 'FALLA' end, '';
+select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.78","x-forwarded-for":"203.0.113.77, 203.0.113.78"}', true);
+insert into r (prueba, resultado, detalle)
+select 'Desde otra IP sí se entra con el PIN correcto (inventar la IP bloqueada en la cabecera no cuenta)', case when public.ingresar('99999000002', '5678') ? 'token' then 'OK' else 'FALLA' end, '';
+select pg_temp.salir();
+insert into r (prueba, resultado, detalle)
+select 'Cada fallo queda anotado con la IP de quien llama', case when count(*) = 10 then 'OK' else 'FALLA' end, count(*) || ' de 10'
+from public.intentos_ingreso where ip = '203.0.113.77';
+insert into public.intentos_ingreso (ip) select 'PRUEBA-GLOBAL' from generate_series(1, 60);
+select pg_temp.visitante();
+select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.79"}', true);
+insert into r (prueba, resultado, detalle)
+select 'Con 60 fallos en total en 10 minutos, el ingreso se pausa para todos',
+  case when public.ingresar('99999000002', '5678')->>'error' like '%en este momento%' then 'OK' else 'FALLA' end, '';
+select set_config('request.headers', '', true);
+
 -- ===================================================== Resultado
 select pg_temp.salir();
 select n, resultado, prueba, detalle from r order by n;
