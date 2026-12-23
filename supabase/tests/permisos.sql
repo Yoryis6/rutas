@@ -353,6 +353,24 @@ select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.79"}', true
 insert into r (prueba, resultado, detalle)
 select 'Con 60 fallos en total en 10 minutos, el ingreso se pausa para todos',
   case when public.ingresar('99999000002', '5678')->>'error' like '%en este momento%' then 'OK' else 'FALLA' end, '';
+select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.78"}', true);
+insert into r (prueba, resultado, detalle)
+select 'En la pausa general sí entra quien ya entró bien desde esa conexión (migración ingreso_sin_carreras_ni_ipv6)',
+  case when public.ingresar('99999000002', '5678') ? 'token' then 'OK' else 'FALLA' end, '';
+select pg_temp.debe_fallar('El visitante NO llama la función interna que anota los ingresos correctos', 'select public._exito_ingreso(''203.0.113.50'')');
+-- Un fallo no borra el bloqueo de 10 minutos de una cuenta (antes, «else null» lo podía quitar).
+select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.78"}', true);
+select count(public.ingresar('99999000002', '0000')) as fallos_de_prueba from generate_series(1, 5);
+select pg_temp.salir();
+insert into r (prueba, resultado, detalle)
+select 'Tras 5 PIN equivocados la cuenta queda bloqueada 10 minutos', case when (select bloqueado_hasta > now() from public.usuarios where cedula = '99999000002') then 'OK' else 'FALLA' end, '';
+-- IPv6: una persona tiene un bloque /64 entero; todas sus direcciones cuentan como una sola.
+select set_config('request.headers', '{"cf-connecting-ip":"2001:db8:1:2::5"}', true);
+create temp table ip6 on commit drop as select public._ip_cliente() as v;
+select set_config('request.headers', '{"cf-connecting-ip":"2001:db8:1:2:ffff::9"}', true);
+insert into r (prueba, resultado, detalle)
+select 'Las direcciones IPv6 del mismo bloque cuentan como una sola conexión',
+  case when public._ip_cliente() = (select v from ip6) then 'OK' else 'FALLA' end, (select v from ip6);
 select set_config('request.headers', '', true);
 
 -- ===================================================== Resultado
