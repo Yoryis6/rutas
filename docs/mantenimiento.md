@@ -29,18 +29,18 @@ GitHub Actions con `.github/workflows/mantenimiento.yml`; lo manual se anota en 
 
 | Revisión | Cuándo | Qué hace |
 |---|---|---|
-| HTML y enlaces | Cada envío a `main` | Compila el sitio (`npm run build` si hay `package.json`; si no, `scripts/build-site.sh`), valida las páginas y busca enlaces rotos |
+| HTML y enlaces | Cada envío a `main` | Compila el sitio (`npm run build` si hay `package.json`; si no, `scripts/build-site.sh`), valida las páginas y busca enlaces rotos. Rojo si dentro de lo que se publica hay respaldos, bases de datos, claves o documentos internos |
 | Pruebas de Python | Cada envío | Ejecuta `tests/` (si hay pruebas) |
 | Código (sombrero blanco) | Cada envío | Semgrep: OWASP Top 10, JavaScript, Python y secretos |
 | Claves filtradas | Cada envío | Gitleaks revisa todo el historial |
 | Librerías | Cada envío | Retire.js revisa el sitio compilado y `npm audit` las dependencias (si hay `package-lock.json`) |
 | Rendimiento | Lunes | Lighthouse en Inicio y en `PAGINAS_LIGHTHOUSE`, 3 veces cada una. Mínimos en `lighthouserc.json` |
-| Cabeceras (sombrero gris) | Lunes | CSP, HSTS, marcos, `no-store` y `noindex` de `PAGINAS_PRIVADAS`, security.txt, redirecciones a `SITIO_URL` |
+| Cabeceras (sombrero gris) | Lunes | CSP, HSTS, marcos, `no-store` y `noindex` de `PAGINAS_PRIVADAS`, security.txt, redirecciones a `SITIO_URL`. Además intenta descargar respaldos, `.git`, `.env` y documentos internos (deben dar error), y pide la nota de Mozilla Observatory: rojo por debajo de A, aviso si no es A+ |
 | TLS | Lunes | Informe del cifrado (no bloquea) |
 | Intrusión pasiva | Lunes | OWASP ZAP observa el sitio sin atacarlo; detienen el proceso solo las reglas marcadas FAIL en `.zap/reglas.tsv` |
 | Base de datos (sombrero negro) | Lunes | Revisión rápida de RLS y permisos de visitantes, y luego `supabase/tests/permisos.sql` contra la base real (se deshace solo). Si el SQL falla o alguna prueba sale en FALLA, sale en rojo |
 | Respaldo | Lunes | Esquema y datos de Supabase, cifrados, guardados 30 días |
-| Intrusión activa | Solo a mano | OWASP ZAP ataca el sitio (llena formularios con datos de prueba) |
+| Intrusión activa | Solo a mano | OWASP ZAP ataca una **copia de pruebas** (entrada `objetivo_activo`, por ejemplo una vista previa del sitio); si se deja vacía ataca el sitio en vivo y avisa. Llena formularios con datos de prueba |
 | Auditoría | Siempre | Resumen de todo; si algo falla en lunes o a mano, abre una incidencia |
 
 Dependabot (`.github/dependabot.yml`) propone cada mes versiones nuevas de las acciones de GitHub.
@@ -74,6 +74,8 @@ gh workflow run "Mantenimiento automatico"
 
 # Ataque simulado completo (mensual, en horas de poco tráfico)
 gh workflow run "Mantenimiento automatico" -f escaneo_activo=true
+# Mejor contra una copia de pruebas (cambia la dirección por la de la vista previa):
+gh workflow run "Mantenimiento automatico" -f escaneo_activo=true -f objetivo_activo=https://direccion-de-la-copia
 
 # Ver las últimas ejecuciones y abrir la más reciente
 gh run list --workflow "Mantenimiento automatico" --limit 5

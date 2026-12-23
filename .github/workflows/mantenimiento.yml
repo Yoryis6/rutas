@@ -34,6 +34,10 @@ on:
         description: "Prueba de intrusion activa (ataque simulado, llena formularios con datos de prueba)"
         type: boolean
         default: false
+      objetivo_activo:
+        description: "Direccion de la copia de pruebas para el ataque activo (por ejemplo una vista previa). Vacia = el sitio en vivo, no recomendado"
+        type: string
+        default: ""
 
 # Solo lectura para todos los trabajos; el permiso de crear incidencias lo tiene únicamente
 # «auditoria» (corrección de la auditoría del 2026-12-14: antes lo tenían todos, incluidos los
@@ -67,6 +71,19 @@ jobs:
           paginas=("${{ env.CARPETA_SITIO }}"/**/*.html)
           if [ ${#paginas[@]} -eq 0 ]; then echo "Todavía no hay páginas"; exit 0; fi
           npx --yes html-validate@11.29.0 "${paginas[@]}"
+      # Guía de pentesting (23-12-2026): respaldos olvidados (.zip, .sql), claves o documentos internos
+      # dentro de lo que se publica quedarían a la vista de cualquiera.
+      - name: Nada privado en el sitio compilado
+        run: |
+          d="${{ env.CARPETA_SITIO }}"
+          [ -d "$d" ] || { echo "No hay carpeta compilada"; exit 0; }
+          privados=$(find "$d" \( -name '.git' -o -name '.env*' -o -name '*.sql' -o -name '*.sqlite' -o -name '*.db' \
+            -o -name '*.zip' -o -name '*.tar' -o -name '*.tar.gz' -o -name '*.tgz' -o -name '*.rar' -o -name '*.7z' \
+            -o -name '*.bak' -o -name '*.old' -o -name '*.orig' -o -name '*.swp' -o -name '*.log' \
+            -o -name '*.pem' -o -name '*.key' -o -name '*.p12' -o -name 'id_rsa*' \
+            -o -name 'CUENTAS*' -o -name 'CLAUDE.md' -o -name 'AGENTS.md' -o -name 'package-lock.json' \) -print)
+          if [ -n "$privados" ]; then echo "::error::Archivos privados dentro del sitio publicado:"; echo "$privados"; exit 1; fi
+          echo "Sin archivos privados en $d"
       # --fallback-extensions html: Cloudflare Pages sirve /panel desde panel.html (direcciones
       # sin «.html»); sin esto el revisor creía rotos esos enlaces (falló así el 2026-12-10).
       - name: Buscar enlaces rotos
@@ -207,7 +224,37 @@ jobs:
             loc=$(curl -sI "$u" | tr -d '\r' | grep -i '^location:' || true)
             echo "$loc" | grep -qi "${URL%/}" || { echo "::error::$u no redirige a $URL"; falta=1; }
           done
+          # Guía de pentesting (23-12-2026): respaldos, repositorio, claves y paneles olvidados. Va al final y con
+          # una pausa entre direcciones: si se piden muchas seguidas, Vercel responde 403 un rato y
+          # bloquearía las demás revisiones (pasó al probarlo el 23-12-2026). Un 200 que devuelve la misma portada (sitios que responden todo con index.html) no cuenta como expuesto.
+          PORTADA=$(curl -sL "$URL" | sha1sum | cut -c1-40)
+          for p in .git/config .git/HEAD .env .env.local .env.production backup.zip backup.sql dump.sql database.sql \
+                   db.sql sitio.zip www.zip .DS_Store wp-config.php phpinfo.php server-status .htpasswd \
+                   CLAUDE.md AGENTS.md CUENTAS.md supabase/tests/permisos.sql package-lock.json; do
+            sleep 1
+            r=$(curl -s -o /tmp/expuesto -w "%{http_code}" "${URL%/}/$p")
+            if [ "$r" = "200" ] && [ "$(sha1sum /tmp/expuesto | cut -c1-40)" != "$PORTADA" ]; then
+              echo "::error::Se puede descargar /$p (archivo privado expuesto)"; falta=1
+            fi
+          done
           exit $falta
+      # Guía de pentesting (23-12-2026): Mozilla Observatory califica las cabeceras de seguridad.
+      # Rojo si baja de A; aviso si no es A+. Si el servicio de Mozilla falla, solo avisa.
+      - name: Mozilla Observatory
+        run: |
+          HOST=$(echo "${{ vars.SITIO_URL }}" | sed -E 's#https?://##; s#/.*##')
+          R=$(curl -s -m 60 -X POST "https://observatory-api.mdn.mozilla.net/api/v2/scan?host=$HOST" || true)
+          NOTA=$(echo "$R" | jq -r '.grade // empty' 2>/dev/null || true)
+          PUNTOS=$(echo "$R" | jq -r '.score // empty' 2>/dev/null || true)
+          FALLAS=$(echo "$R" | jq -r '.tests_failed // empty' 2>/dev/null || true)
+          if [ -z "$NOTA" ]; then echo "::warning::Mozilla Observatory no respondió: $R"; exit 0; fi
+          echo "### Mozilla Observatory: $NOTA ($PUNTOS puntos, $FALLAS pruebas fallidas)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Nota $NOTA, $PUNTOS puntos, $FALLAS pruebas fallidas"
+          case "$NOTA" in
+            A+) ;;
+            A|A-) echo "::warning::Observatory da $NOTA; la meta es A+ (ver https://developer.mozilla.org/en-US/observatory/analyze?host=$HOST)" ;;
+            *) echo "::error::Observatory da $NOTA (mínimo A). Detalle: https://developer.mozilla.org/en-US/observatory/analyze?host=$HOST"; exit 1 ;;
+          esac
 
   tls:
     name: Cifrado TLS (informe)
@@ -285,9 +332,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Guía de pentesting (23-12-2026): el ataque activo se hace sobre una copia de pruebas.
+      - name: Objetivo del ataque
+        run: |
+          if [ -z "${{ inputs.objetivo_activo }}" ]; then
+            echo "::warning::El ataque activo va contra el sitio en vivo (${{ vars.SITIO_URL }}). Mejor indicar una copia de pruebas en «objetivo_activo»."
+          else
+            echo "Objetivo: ${{ inputs.objetivo_activo }}"
+          fi
       - uses: zaproxy/action-full-scan@3c58388149901b9a03b7718852c5ba889646c27c # v0.13.0
         with:
-          target: ${{ vars.SITIO_URL }}
+          target: ${{ inputs.objetivo_activo || vars.SITIO_URL }}
           allow_issue_writing: false
           fail_action: true
           artifact_name: zap-activo
