@@ -378,12 +378,21 @@ select set_config('request.headers', '{"cf-connecting-ip":"2001:db8:1:2:ffff::9"
 insert into r (prueba, resultado, detalle)
 select 'Las direcciones IPv6 del mismo bloque cuentan como una sola conexión',
   case when public._ip_cliente() = (select v from ip6) then 'OK' else 'FALLA' end, (select v from ip6);
--- Con 300 fallos en 10 minutos nadie entra, ni siquiera con la excepción.
+-- Migración pausa_ingreso_sin_tope_total: aun con 300 fallos, quien ya entró con esa cuenta desde esa
+-- conexión sigue entrando (un ataque grande no deja por fuera a los trabajadores); los demás, no.
+update public.usuarios set intentos = 0, bloqueado_hasta = null where cedula = '99999000002';
 insert into public.intentos_ingreso (ip) select 'PRUEBA-GLOBAL' from generate_series(1, 240);
 select pg_temp.visitante();
 select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.78"}', true);
 insert into r (prueba, resultado, detalle)
-select 'Con 300 fallos en 10 minutos el ingreso se pausa para todos, sin excepción',
+select 'Con 300 fallos, quien ya entró con esa cuenta desde esa conexión sigue entrando',
+  case when public.ingresar('99999000002', '5678') ? 'token' then 'OK' else 'FALLA' end, '';
+insert into r (prueba, resultado, detalle)
+select 'Con 300 fallos, la cuenta A desde esa misma conexión sigue en pausa',
+  case when public.ingresar('99999000001', '1234')->>'error' like '%en este momento%' then 'OK' else 'FALLA' end, '';
+select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.79"}', true);
+insert into r (prueba, resultado, detalle)
+select 'Con 300 fallos, la cuenta B desde otra conexión sigue en pausa',
   case when public.ingresar('99999000002', '5678')->>'error' like '%en este momento%' then 'OK' else 'FALLA' end, '';
 select set_config('request.headers', '', true);
 
