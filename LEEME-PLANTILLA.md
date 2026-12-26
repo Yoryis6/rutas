@@ -9,7 +9,6 @@ seguridad y mantenimiento que ya funcionan en Infinity Systems y en la Iglesia R
 | Archivo o carpeta | Qué hace |
 |---|---|
 | `CLAUDE.md` | Reglas para Claude Code: agentes, fases, guía paso a paso, reglas fijas de seguridad (2.1) y para no romper lo que funciona (2.2). La sección 2 está «[PENDIENTE DE CONFIGURAR]»: por eso Claude empieza haciendo las 6 preguntas |
-| `AGENTS.md` | Copia de `CLAUDE.md` para Codex (se regenera con `scripts/sincronizar-agentes`) |
 | `.claude/settings.json` + `.claude/hooks/proteger.py` | Claude no puede **ni leer ni cambiar** `.env` ni `CUENTAS*.md` (tu archivo de contraseñas); no puede editar a mano `dist/`, `build/` ni las migraciones ya existentes; y se le agregan los archivos propios de cada proyecto |
 | `.claude/arquitectura.md` | Resumen del proyecto (se llena al adaptar) |
 | `.claude/skills/` | `/revision-codigo`, `/reorganizar` y `/publicar` |
@@ -21,7 +20,6 @@ seguridad y mantenimiento que ya funcionan en Infinity Systems y en la Iglesia R
 | `robots.txt`, `.well-known/security.txt` | Buscadores y contacto para reportar fallas de seguridad |
 | `.gitignore`, `.env.example` | Lo que nunca se sube (`.env`, `CUENTAS*.md`, `.vscode/`…) y el modelo de variables |
 | `scripts/build-site.sh` | Arma `dist/` en sitios HTML sin `package.json` |
-| `scripts/sincronizar-agentes.sh` / `.ps1` | Copia `CLAUDE.md` en `AGENTS.md` |
 | `scripts/accesibilidad.cjs` | Revisión de accesibilidad (axe-core, WCAG 2.2 AA, celular y computador) que usa el flujo complementario |
 | `mantenimiento-pendiente/` | Flujo complementario (accesibilidad, buscadores, dominio, vigilancia diaria) y su guía, listos para activar cuando el sitio se publique (instrucciones adentro). Con los dos flujos el proyecto queda al nivel de seguridad de TYGUAS e Infinity Systems |
 | `supabase/MODELO-TABLA-SEGURA.sql` | Modelo para crear tablas sin dejar puertas abiertas (`revoke all` primero) |

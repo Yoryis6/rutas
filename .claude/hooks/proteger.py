@@ -32,7 +32,6 @@ CARPETAS_MIGRACIONES = ("supabase/migrations/", "supabase/migraciones/")
 #   "index.html": "Viene de Wix; los textos van en scripts/textos_sitio.py.",
 #   "404.html": "No se modifica (decisión del usuario).",
 ARCHIVOS = {
-    "agents.md": "Es copia de CLAUDE.md para Codex: cambia CLAUDE.md y ejecuta scripts/sincronizar-agentes.ps1 (o .sh).",
 }
 
 # Grupos de archivos que no se editan a mano (expresión regular sobre la ruta en minúsculas).

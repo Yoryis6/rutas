@@ -24,7 +24,7 @@ Una vez que yo responda, propone cómo quedaría la **Sección 2** y espera mi c
 3. Completa `.claude/hooks/proteger.py` (listas `ARCHIVOS` y `PATRONES`) con lo que no se edita a mano en este proyecto (exportados, generados por scripts, documentos internos, logos originales, decisiones del usuario). Los secretos (`.env`, `CUENTAS*.md`) ya están protegidos hasta para leer.
 4. En `supabase/tests/permisos.sql` llena la lista de formularios públicos y de políticas abiertas permitidas, y escribe las pruebas de cada tabla (hay un ejemplo).
 5. Llena `.claude/arquitectura.md`, `README.md`, la ficha de `docs/mantenimiento.md` y `.well-known/security.txt`.
-6. Sincroniza `AGENTS.md` (sección 2.1, «Sincronizar AGENTS.md») y muéstrame la lista de archivos cambiados **antes** del commit.
+6. Muéstrame la lista de archivos cambiados **antes** del commit.
 
 ---
 
@@ -64,7 +64,7 @@ Una vez que yo responda, propone cómo quedaría la **Sección 2** y espera mi c
 
 ## 2.1 REGLAS FIJAS (aprendidas en Infinity Systems y en la Iglesia Roca de Salvación; valen para todo proyecto)
 - **Idioma:** todo lo que ve el usuario final y todas las respuestas, en español y sin palabras en inglés (los comandos y palabras clave de programación se dejan tal cual).
-- **Sincronizar AGENTS.md:** `AGENTS.md` es copia de este archivo para Codex. Después de cada cambio aquí, ejecutar `bash scripts/sincronizar-agentes.sh` (o `powershell -File scripts/sincronizar-agentes.ps1` en Windows). Cada decisión del usuario se anota en este archivo con su fecha.
+- **Solo Claude Code:** el proyecto se trabaja únicamente con Claude Code; no se crean copias de este archivo para otros asistentes. Cada decisión del usuario se anota en este archivo con su fecha.
 - **Flujo de trabajo:** el asistente también sube cambios al repositorio, así que siempre se ejecuta `git pull` antes de modificar algo en el PC. Cada commit dice en español qué cambió y por qué.
 - **Archivo de cuentas:** el usuario guarda sus cuentas y contraseñas en `CUENTAS*.md` (está en `.gitignore`). Claude **nunca** lo abre, lo lee, lo copia ni lo cambia; la protección de `.claude/` lo bloquea. Tampoco se piden ni se escriben contraseñas en el chat.
 - **Archivos que no se editan a mano:** los exportados por herramientas (Wix u otras), los que genera un script y `dist/`. Se cambia el origen (el script o el archivo de ajustes) y se vuelve a generar. `.claude/hooks/proteger.py` lo hace cumplir.
@@ -203,4 +203,3 @@ Pedido del usuario (2026-12-21: «implementalo también en el proyecto rutas»):
 - **Meta:** Lighthouse 100 en velocidad, accesibilidad y buenas prácticas (buscadores solo avisa porque la app es privada), cero errores de accesibilidad (WCAG 2.2 AA), cero vulnerabilidades y cabeceras completas. Los mínimos de `lighthouserc.json` y `lighthouserc-revision.json` son un piso: nunca se bajan sin permiso del usuario.
 - Si un flujo sale en rojo o se abre una incidencia, corregirlo es prioridad antes de cualquier cambio nuevo. Nunca se «arregla» una revisión quitándola, bajando un mínimo o agregando una excepción sin revisarla y anotarla en `docs/mantenimiento.md` («Falsos positivos»).
 - **Puesta al día del 21-12-2026:** estilos sacados del HTML a `assets/css/app.css` (CSP `style-src 'self'`; se comprobó que las 9 pantallas de la app se ven idénticas píxel a píxel en computador y celular), letras Inter e Inter Tight alojadas en `assets/fonts/` (antes Google Fonts), SheetJS 0.20.3 en `assets/vendor/xlsx/` (antes 0.18.5 de cdnjs, con fallas conocidas), cabeceras completas en `vercel.json`, `robots.txt` con «Disallow: /», y `supabase/tests/permisos.sql` con 44 ataques simulados a las tablas y funciones de la app. Esas pruebas encontraron que `metodos_pago` conservaba los permisos por defecto de Supabase (incluido vaciarla con TRUNCATE, que se salta RLS): la corrige la migración `20261221090343_cerrar_metodos_pago.sql`, aplicada el 21-12-2026 con el «sí» del usuario (después, `permisos.sql`: 44 de 44 en OK). El mismo día el texto suave del modo claro pasó de `#6b7280` a `#68707d` para llegar al contraste 4,5:1 (aprobado por el usuario).
-- Cambios a este archivo: sincronizar `AGENTS.md` si el proyecto lo tiene.

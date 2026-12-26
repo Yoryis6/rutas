@@ -23,7 +23,7 @@ GitHub Actions con `.github/workflows/mantenimiento.yml`; lo manual se anota en 
 5. Toda tabla nueva lleva RLS y se agrega su prueba en `supabase/tests/permisos.sql`.
 6. Si se agrega un servicio externo, se suma a la CSP de `_headers`.
 7. Si una publicación falla, se vuelve a la anterior: Cloudflare Pages (Deployments → la anterior → Rollback) o Vercel (Deployments → la anterior → Promote to Production).
-8. Todo cambio respeta `CLAUDE.md` y `AGENTS.md`.
+8. Todo cambio respeta `CLAUDE.md`.
 
 ## 3. Qué hace el proceso automático
 

@@ -27,6 +27,6 @@ Revisa los archivos nuevos o cambiados (`git diff` y `git status`) en este orden
    - Se respeta la paleta y las tipografías de `CLAUDE.md`.
    - Se ve bien en computador y en celular (por debajo de 1024px).
 5. **Documentación**
-   - `CLAUDE.md` describe el cambio y `AGENTS.md` quedó sincronizado (`scripts/sincronizar-agentes`).
+   - `CLAUDE.md` describe el cambio.
 6. **Reporte final**
    - Primero los errores graves, luego las mejoras, cada uno con ruta del archivo y número de línea, en español sencillo.

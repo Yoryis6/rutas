@@ -19,6 +19,6 @@ Aplicación web para conductores y auxiliares de reparto: registran los pedidos 
 | `tests/` | Pruebas automáticas de Python |
 | `docs/` | Mantenimiento, pruebas de seguridad y notas del sitio |
 | `robots.txt`, `.well-known/` | Buscadores y contacto de seguridad |
-| `CLAUDE.md` / `AGENTS.md` | Reglas para Claude Code y Codex |
+| `CLAUDE.md` | Reglas para Claude Code |
 | `.claude/` | Protecciones y habilidades de Claude Code |
 | `.github/` | Mantenimiento automático y Dependabot |

@@ -1,6 +1,6 @@
 # Arquitectura del sistema — rutas («Rutas de Reparto»)
 
-Resumen corto para orientarse. La fuente completa y obligatoria es `CLAUDE.md` (y su copia `AGENTS.md`); si algo de aquí no coincide, manda `CLAUDE.md`.
+Resumen corto para orientarse. La fuente completa y obligatoria es `CLAUDE.md`; si algo de aquí no coincide, manda `CLAUDE.md`.
 
 ## Qué es
 Aplicación web para conductores y auxiliares de reparto: registran los pedidos de cada jornada (valor y método de pago), cuadran el efectivo con el arqueo y cierran la jornada. El administrador ve todas las jornadas. Por construir: los datos del cliente en cada pedido y el mapa en vivo con GPS.
@@ -10,7 +10,7 @@ Aplicación web para conductores y auxiliares de reparto: registran los pedidos 
 - Páginas: una sola, `index.html` (ingreso, registro, jornada, pedidos, arqueo, historial y edición). Es privada: se usa con sesión, y todo el sitio lleva `noindex`.
 - Código propio: `assets/js/app.js` · Estilos: `assets/css/app.css` · Letras: `assets/fonts/` · Librerías: `assets/vendor/` (xlsx).
 - No se usa `public/`: Vercel no publica esa carpeta en un sitio sin compilación.
-- Archivos que no se editan a mano: `dist/`, las migraciones ya aplicadas, `AGENTS.md` (copia de `CLAUDE.md`), `assets/vendor/`, `assets/fonts/` y `conversaciones/` (los mismos de `.claude/hooks/proteger.py`).
+- Archivos que no se editan a mano: `dist/`, las migraciones ya aplicadas, `assets/vendor/`, `assets/fonts/` y `conversaciones/` (los mismos de `.claude/hooks/proteger.py`).
 
 ## Publicación
 Vercel (proyecto `rutas`, dirección `rutas-de-reparto.vercel.app`) ejecuta `bash scripts/build-site.sh`, que arma `dist/`, y publica cada envío a `main`. Las cabeceras y la CSP están en `vercel.json`. GitHub Actions: `mantenimiento.yml` y `mantenimiento-complementario.yml` (ver `docs/mantenimiento.md`).
