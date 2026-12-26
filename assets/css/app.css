@@ -64,7 +64,7 @@ button:disabled{opacity:.5;cursor:default}
 .t span{display:block;font-size:14px;color:var(--mute);font-weight:500}
 .t .big{font-size:clamp(26px,5vw,38px);margin-top:4px}
 .t small{font-size:14px;color:var(--mute)}
-.t.all{background:light-dark(#3775d4,#5594f6);color:var(--panel)}.t.all span,.t.all small{color:inherit;opacity:.75}
+.t.all{background:light-dark(#3775d4,#5594f6);color:var(--panel)}.t.all span,.t.all small{color:inherit}
 .t.nq .big{color:var(--neq)}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .cod{display:flex;align-items:center;justify-content:space-between;gap:12px}
