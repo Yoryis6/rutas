@@ -158,7 +158,7 @@ $('fIni').addEventListener('submit',async e=>{e.preventDefault();$('eIni').textC
 let METODOS=['Efectivo','Nequi','Bold','Daviplata','Bancolombia'];const BILL=()=>METODOS.filter(m=>m!=='Efectivo');
 const getM=id=>{const b=$(id).querySelector('[aria-pressed=true]');return b?b.dataset.v:'Efectivo'};
 const MIXDE={pMet:'pMix',edMet:'edMix',dlMet:'dlMix'};
-const setM=(id,v)=>{$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));$(MIXDE[id]).classList.toggle('hidden',v!=='Mixto')};
+const setM=(id,v)=>{$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));$(MIXDE[id]).classList.toggle('hidden',v!=='Mixto');if(id==='dlMet')$('dlQr').classList.toggle('hidden',v==='Efectivo')};
 function armarMetodos(){for(const [id,f] of [['pMet','pMixF'],['edMet','edMixF'],['dlMet','dlMixF']]){const cur=getM(id),todos=[...METODOS,'Mixto'];
   $(id).innerHTML=todos.map(m=>`<button type="button" data-v="${esc(m)}" aria-pressed="false">${esc(m)}</button>`).join('');setM(id,todos.includes(cur)?cur:'Efectivo');
   $(f).innerHTML=BILL().map(m=>`<div><label>${esc(m)}</label><input class="num mixIn" data-m="${esc(m)}" inputmode="numeric" placeholder="$0" aria-label="Pagado por ${esc(m)}"></div>`).join('')}}

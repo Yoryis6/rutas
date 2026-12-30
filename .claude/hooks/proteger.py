@@ -32,6 +32,7 @@ CARPETAS_MIGRACIONES = ("supabase/migrations/", "supabase/migraciones/")
 #   "index.html": "Viene de Wix; los textos van en scripts/textos_sitio.py.",
 #   "404.html": "No se modifica (decisión del usuario).",
 ARCHIVOS = {
+    "assets/img/qr-pago.jpg": "QR oficial de pago de Supernova (Bre-B, Bancolombia): el usuario pidió no modificarlo (30-12-2026). Si cambia, se reemplaza por el nuevo archivo que él entregue.",
 }
 
 # Grupos de archivos que no se editan a mano (expresión regular sobre la ruta en minúsculas).

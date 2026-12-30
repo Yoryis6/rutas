@@ -10,7 +10,7 @@
 <link rel="icon" href="data:,">
 <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/app.css?v=27">
+<link rel="stylesheet" href="assets/css/app.css?v=28">
 </head>
 <body>
 <main>
@@ -248,6 +248,7 @@
     <label>Método de pago</label>
     <div class="seg segm" id="dlMet"></div>
     <div id="dlMix" class="hidden f"><p class="mute fs14 m0">Escribe lo pagado por cada billetera. El resto se cuenta como efectivo.</p><div class="mixf" id="dlMixF"></div><p class="mute mt8">En efectivo: <b class="num tinta" id="dlEfR">$0</b></p></div>
+    <figure id="dlQr" class="qr hidden"><img src="assets/img/qr-pago.jpg?v=1" width="555" height="989" alt="Código QR de pago Bre-B de Supernova en Bancolombia"><figcaption>Muestra este código al cliente para que lo escanee y pague desde la app de su banco o billetera.</figcaption></figure>
     <div class="dos"><button type="button" id="dlCan">Cancelar</button><button class="pri" type="submit" id="dlOk">Liquidar</button></div>
     <p class="err" id="eDil" role="alert"></p>
   </form>
@@ -274,6 +275,6 @@
 </dialog>
 </main>
 
-<script src="assets/js/app.js?v=27"></script>
+<script src="assets/js/app.js?v=28"></script>
 </body>
 </html>

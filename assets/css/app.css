@@ -245,3 +245,10 @@ dialog.panel{width:min(760px,calc(100% - 24px));max-height:calc(100dvh - 24px);o
    (WCAG AA pide 4,5:1). */
 .menu-b>button.pendiente{background:#c62a2f;border-color:#c62a2f;color:#fff}
 .menu-b>button.pendiente small{opacity:1}
+
+/* Código QR de pago (30-12-2026): se muestra al liquidar una factura con billetera o pago mixto.
+   La imagen es el QR oficial sin cambios; aquí solo se limita el tamaño en pantalla para que quepa
+   en el celular sin perder nitidez y el fondo blanco del QR quede separado del resto. */
+.qr{margin:12px auto 0;text-align:center}
+.qr img{display:block;width:min(300px,100%);height:auto;margin:0 auto;border-radius:12px}
+.qr figcaption{margin-top:8px;font-size:14px;color:var(--mute)}
