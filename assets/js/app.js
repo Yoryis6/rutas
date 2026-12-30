@@ -158,7 +158,7 @@ $('fIni').addEventListener('submit',async e=>{e.preventDefault();$('eIni').textC
 let METODOS=['Efectivo','Nequi','Bold','Daviplata','Bancolombia'];const BILL=()=>METODOS.filter(m=>m!=='Efectivo');
 const getM=id=>{const b=$(id).querySelector('[aria-pressed=true]');return b?b.dataset.v:'Efectivo'};
 const MIXDE={pMet:'pMix',edMet:'edMix',dlMet:'dlMix'};
-const setM=(id,v)=>{$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));$(MIXDE[id]).classList.toggle('hidden',v!=='Mixto');if(id==='dlMet')$('dlQr').classList.toggle('hidden',v==='Efectivo')};
+const setM=(id,v)=>{$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));$(MIXDE[id]).classList.toggle('hidden',v!=='Mixto');if(id==='dlMet')$('dlVerQr').classList.toggle('hidden',v==='Efectivo')};
 function armarMetodos(){for(const [id,f] of [['pMet','pMixF'],['edMet','edMixF'],['dlMet','dlMixF']]){const cur=getM(id),todos=[...METODOS,'Mixto'];
   $(id).innerHTML=todos.map(m=>`<button type="button" data-v="${esc(m)}" aria-pressed="false">${esc(m)}</button>`).join('');setM(id,todos.includes(cur)?cur:'Efectivo');
   $(f).innerHTML=BILL().map(m=>`<div><label>${esc(m)}</label><input class="num mixIn" data-m="${esc(m)}" inputmode="numeric" placeholder="$0" aria-label="Pagado por ${esc(m)}"></div>`).join('')}}
@@ -170,6 +170,13 @@ armarMetodos();
 const totalActual=()=>tipo.get()==='especial'?num($('eCant').value)*num($('eVal').value):num($('pVal').value);
 const pMixR=()=>{$('pEfR').textContent=fmt(Math.max(0,totalActual()-sumO(leerMix('pMixF'))))};
 ['pMet','edMet','dlMet'].forEach(id=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setM(id,b.dataset.v);id==='pMet'?pMixR():id==='dlMet'?dlMixR():edMixR()}));
+/* QR de pago en pantalla completa (30-12-2026): se abre solo al escoger una billetera o Mixto al liquidar,
+   y con «Mostrar código QR de pago» se vuelve a abrir; al cerrarlo se sigue con la liquidación. */
+const qrAbrir=()=>{if(!$('dQr').open)$('dQr').showModal();$('qrCerrar').focus()};
+$('dlMet').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.v!=='Efectivo')qrAbrir()});
+$('dlVerQr').onclick=qrAbrir;
+$('qrCerrar').onclick=()=>$('dQr').close();
+$('dQr').addEventListener('close',()=>{const m=getM('dlMet');m==='Mixto'?$('dlMixF').querySelector('input')?.focus():$('dlOk').focus()});
 document.addEventListener('input',e=>{if(!e.target.classList.contains('mixIn'))return;const n=num(e.target.value);e.target.value=n?n.toLocaleString('es-CO'):'';e.target.closest('#pMixF')?pMixR():e.target.closest('#dlMixF')?dlMixR():edMixR()});
 money($('pVal'));
 ['pVal','eCant','eVal'].forEach(i=>$(i).addEventListener('input',()=>pMixR()));money($('eVal'));digits($('eCant'));digits($('edCant'));

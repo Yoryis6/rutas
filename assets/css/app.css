@@ -246,9 +246,12 @@ dialog.panel{width:min(760px,calc(100% - 24px));max-height:calc(100dvh - 24px);o
 .menu-b>button.pendiente{background:#c62a2f;border-color:#c62a2f;color:#fff}
 .menu-b>button.pendiente small{opacity:1}
 
-/* Código QR de pago (30-12-2026): se muestra al liquidar una factura con billetera o pago mixto.
-   La imagen es el QR oficial sin cambios; aquí solo se limita el tamaño en pantalla para que quepa
-   en el celular sin perder nitidez y el fondo blanco del QR quede separado del resto. */
-.qr{margin:12px auto 0;text-align:center}
-.qr img{display:block;width:min(300px,100%);height:auto;margin:0 auto;border-radius:12px}
-.qr figcaption{margin-top:8px;font-size:14px;color:var(--mute)}
+/* Código QR de pago en pantalla completa (30-12-2026): al liquidar con billetera o Mixto el QR ocupa toda
+   la pantalla para que el cliente lo escanee fácil; fondo negro para que resalte el blanco del QR.
+   La imagen es el QR oficial sin cambios: aquí solo se ajusta su tamaño en pantalla sin recortarla. */
+dialog.qr-full{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:12px;border-radius:0;background:#000;color:#fff}
+dialog.qr-full[open]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+dialog.qr-full::backdrop{background:#000}
+dialog.qr-full img{display:block;width:auto;height:auto;max-width:100%;max-height:calc(100dvh - 100px);object-fit:contain}
+dialog.qr-full button{width:min(440px,100%);min-height:56px;font-size:17px;flex:none}
+#dlVerQr{width:100%;margin-top:12px}
