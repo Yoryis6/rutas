@@ -253,25 +253,33 @@ select pg_temp.debe_fallar('El mismo número de pedido NO se registra dos veces 
   'select public.agregar_pedido((select token from tk where quien = ''A''), ''PRUEBA-F1'', 85642, ''Efectivo'')');
 select pg_temp.debe_fallar('El visitante NO llama la función interna de facturas',
   'select public._facturas_json(null::public.jornadas)');
--- Auxiliar confirmado por el conductor (migración auxiliar_confirmado, 21-12-2026).
-select pg_temp.con_permiso('Un auxiliar (C) se registra e inicia jornada en la ruta de A',
+-- Sesiones independientes (migración sesiones_independientes, 30-12-2026): el auxiliar ya no se enlaza
+-- ni lo confirma el conductor; las facturas de la ruta se comparten y cada una la quita quien la cargó.
+select pg_temp.con_permiso('Un auxiliar (C) se registra e inicia su propia jornada en la ruta de A',
   'insert into tk select ''C'', (public.registrar(''99999000004'', ''Auxiliar Prueba C'', ''3000000004'', ''1234'', ''auxiliar'')->>''token'')::uuid; select public.iniciar_jornada((select token from tk where quien = ''C''), ''ZZPRUEBA1'')');
 insert into r (prueba, resultado, detalle)
-select 'El auxiliar sin confirmar NO ve las facturas ni los datos de los clientes',
-  case when jsonb_array_length(public.estado((select token from tk where quien = 'C'))->'facturas') = 0 then 'OK' else 'FALLA' end, '';
-select pg_temp.debe_fallar('El auxiliar sin confirmar NO carga facturas',
-  'select public.agregar_factura((select token from tk where quien = ''C''), ''PRUEBA-F3'', ''PRUEBA-COD3'', 1000)');
-select pg_temp.debe_fallar('El auxiliar sin confirmar NO registra un pedido que tiene factura',
-  'select public.agregar_pedido((select token from tk where quien = ''C''), ''PRUEBA-F1'', 1, ''Efectivo'')');
-select pg_temp.debe_fallar('El auxiliar NO se confirma a sí mismo',
-  'select public.confirmar_auxiliar((select token from tk where quien = ''C''), (public.estado((select token from tk where quien = ''C''))->''jornada''->>''id'')::uuid, true)');
-select pg_temp.con_permiso('El conductor A confirma a su auxiliar C',
-  'select public.confirmar_auxiliar((select token from tk where quien = ''A''), (public.estado((select token from tk where quien = ''A''))->''auxiliares''->0->>''id'')::uuid, true)');
-insert into r (prueba, resultado, detalle)
-select 'El auxiliar confirmado sí ve las facturas',
+select 'El auxiliar ve las facturas de su ruta sin depender del conductor',
   case when jsonb_array_length(public.estado((select token from tk where quien = 'C'))->'facturas') = 1 then 'OK' else 'FALLA' end, '';
-select pg_temp.debe_fallar('El auxiliar confirmado NO quita facturas (solo el conductor)',
-  'select public.eliminar_factura((select token from tk where quien = ''C''), (public.estado((select token from tk where quien = ''C''))->''facturas''->0->>''id'')::uuid)');
+insert into r (prueba, resultado, detalle)
+select 'El conductor ya no recibe al auxiliar enlazado ni el auxiliar al conductor',
+  case when not (public.estado((select token from tk where quien = 'A')) ? 'auxiliares')
+        and not (public.estado((select token from tk where quien = 'C')) ? 'conductor') then 'OK' else 'FALLA' end, '';
+select pg_temp.con_permiso('El auxiliar carga una factura en la ruta',
+  'select public.agregar_factura((select token from tk where quien = ''C''), ''PRUEBA-F3'', ''PRUEBA-COD3'', 1000)');
+select pg_temp.debe_fallar('El conductor NO quita una factura que cargó el auxiliar',
+  'select public.eliminar_factura((select token from tk where quien = ''A''), (select f->>''id'' from jsonb_array_elements(public.estado((select token from tk where quien = ''A''))->''facturas'') f where f->>''numero'' = ''PRUEBA-F3'')::uuid)');
+select pg_temp.debe_fallar('El auxiliar NO registra un pedido que el conductor ya registró en la ruta',
+  'select public.agregar_pedido((select token from tk where quien = ''C''), ''PRUEBA-F1'', 1, ''Efectivo'')');
+insert into r (prueba, resultado, detalle)
+select 'Los dos ven el total de toda la ruta (dos personas)',
+  case when (public.estado((select token from tk where quien = 'C'))->'ruta'->>'personas')::int = 2
+        and (public.estado((select token from tk where quien = 'A'))->'ruta'->>'personas')::int = 2 then 'OK' else 'FALLA' end, '';
+select pg_temp.debe_fallar('El conductor NO ve la jornada del auxiliar',
+  'select public.ver_jornada((select token from tk where quien = ''A''), (public.estado((select token from tk where quien = ''C''))->''jornada''->>''id'')::uuid)');
+select pg_temp.debe_fallar('Ya no existe el código del conductor',
+  'select public.codigo_autorizacion((select token from tk where quien = ''A''))');
+select pg_temp.con_permiso('El auxiliar quita la factura que él cargó',
+  'select public.eliminar_factura((select token from tk where quien = ''C''), (select f->>''id'' from jsonb_array_elements(public.estado((select token from tk where quien = ''C''))->''facturas'') f where f->>''numero'' = ''PRUEBA-F3'')::uuid)');
 
 select pg_temp.salir();
 create temp table ids on commit drop as

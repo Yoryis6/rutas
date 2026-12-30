@@ -42,7 +42,7 @@ const digits=el=>el.addEventListener('input',()=>{el.value=el.value.replace(/\D/
 const rol=seg('rRol');
 const tab=reg=>{$('tIng').setAttribute('aria-selected',!reg);$('tReg').setAttribute('aria-selected',reg);$('fIng').classList.toggle('hidden',reg);$('fReg').classList.toggle('hidden',!reg)};
 $('tIng').onclick=()=>tab(false);$('tReg').onclick=()=>tab(true);
-['iCed','iPin','rCed','rCel','rPin','rPin2','edCod','pNum','cTel','edCTel','fNum','raCod'].forEach(i=>digits($(i)));
+['iCed','iPin','rCed','rCel','rPin','rPin2','pNum','cTel','edCTel','fNum','raCod'].forEach(i=>digits($(i)));
 /* Datos del cliente (opcionales). El servidor los vuelve a limpiar y validar. */
 const leerCli=(g,n,d,t)=>({negocio:$(g).value.trim(),nombre:$(n).value.trim(),direccion:$(d).value.trim(),telefono:$(t).value.replace(/\D/g,'')});
 const errCli=c=>c.telefono&&(c.telefono.length<7||c.telefono.length>10)?'El teléfono del cliente debe tener entre 7 y 10 dígitos.':'';
@@ -82,15 +82,7 @@ function pintar(){
   if(j.rol==='conductor')chips+=`<span class="chip">Placa ${esc(j.placa)}</span>`;
   if(j.cerrada)chips+=`<span class="chip warn">Jornada cerrada</span>`;
   $('bWho').innerHTML+=`<div class="mt6">${chips}</div>`;
-  // aviso de enlace
   let av='';
-  if(j.rol==='auxiliar')av=E.conductor?`<div class="card compacta">Enlazado con el conductor <b>${esc(E.conductor.nombre)}</b> · placa ${esc(E.conductor.placa)}</div>`:`<div class="card compacta">Aún no hay conductor registrado en la ruta ${esc(j.ruta)} hoy. Te enlazamos apenas inicie su jornada.</div>`;
-  else{const a=E.auxiliares||[];av=a.length?'':`<div class="card compacta">Esperando que <b>${esc(j.auxiliar_nombre)}</b> se registre en la ruta ${esc(j.ruta)}.</div>`;
-    const dif=a.filter(x=>norm(x.usuario.nombre)!==norm(j.auxiliar_nombre));if(dif.length)av+=`<div class="card compacta alerta">Atención: se enlazó <b>${esc(dif[0].usuario.nombre)}</b>, pero declaraste como auxiliar a <b>${esc(j.auxiliar_nombre)}</b>.</div>`}
-  // conductor: auxiliares enlazados que esperan su confirmación (sin ella no ven las facturas)
-  if(j.rol==='conductor')(E.auxiliares||[]).filter(a=>!a.aux_confirmada).forEach(a=>{av+=`<div class="card compacta aviso-fac"><span>¿<b>${esc(a.usuario.nombre)}</b> es tu auxiliar en la ruta ${esc(j.ruta)}? Hasta que lo confirmes no verá las facturas ni los datos de los clientes.</span><span class="dos-b"><button type="button" class="pri" data-ca="${esc(a.id)}">Confirmar</button><button type="button" data-ra="${esc(a.id)}">No es mi auxiliar</button></span></div>`});
-  // auxiliar sin confirmar: se le explica por qué no ve las facturas
-  if(j.rol==='auxiliar'&&E.conductor&&!E.facturas_ok)av+=`<div class="card compacta">Pide a <b>${esc(E.conductor.nombre)}</b> que te confirme como su auxiliar en su pantalla para ver y cargar las facturas de la ruta.</div>`;
   // aviso para cargar las facturas de la ruta si todavía no hay ninguna
   $('facDet').classList.toggle('hidden',!E.facturas_ok);
   if(E.facturas_ok&&!j.cerrada&&!(E.facturas||[]).length)av+=`<div class="card compacta aviso-fac"><span>Todavía no hay facturas cargadas para la ruta <b>${esc(j.ruta)}</b>. Cárgalas y luego diligencia cada una con su pago.</span><button type="button" id="avFac">Cargar facturas</button></div>`;
@@ -107,17 +99,11 @@ function pintar(){
   $('lista').innerHTML=listaPedidos(j.pedidos,!j.cerrada,j.rol);
   $('bNov').classList.toggle('hidden',j.cerrada||!j.pedidos.some(p=>!p.anulado));
   $('sugList').innerHTML=[...new Set(['Ancheta',...(j.sugerencias||[])])].map(d=>`<option value="${esc(d)}">`).join('');
-  // conductor: código y auxiliar en vivo
-  // el código se ve aunque la jornada esté cerrada: el auxiliar lo necesita para reabrir la suya
-  $('codBox').classList.toggle('hidden',j.rol!=='conductor');
-  const auxs=E.auxiliares||[];
-  $('auxBox').classList.toggle('hidden',j.rol!=='conductor'||!auxs.length);
-  $('tRuta').classList.toggle('hidden',j.rol!=='conductor'||!auxs.length);
-  if(j.rol==='conductor'&&auxs.length){
-    $('auxCont').innerHTML=auxs.map(a=>{const t=totales(a.pedidos);return `<h3>${esc(a.usuario.nombre)} · ${pl(t.n)} ${a.cerrada?'<span class="chip warn">Cerrada</span>':''}</h3><div class="pair pie8"><div><span class="mute fs14">Efectivo</span><div class="big num fs26">${fmt(t.ef)}</div></div><div><span class="mute fs14">Billeteras</span><div class="big num fs26">${fmt(t.dig)}</div><small class="mute">${esc(desgl(t))}</small></div></div>${listaPedidos(a.pedidos,false)}${arqTxt(a)}`}).join('');
-    const ta=auxs.reduce((s,a)=>{const t=totales(a.pedidos);s.ef+=t.ef;s.dig+=t.dig;s.n+=t.n;return s},{ef:0,dig:0,n:0});
-    $('tRuta').innerHTML=`<span>Total de la ruta (conductor + auxiliar)</span><div class="big num">${fmt(T.ef+T.dig+ta.ef+ta.dig)}</div><small>${pl(T.n+ta.n)} · Efectivo ${fmt(T.ef+ta.ef)} · Billeteras ${fmt(T.dig+ta.dig)}</small>`;
-  }
+  // total de toda la ruta (30-12-2026): si conductor y auxiliar trabajan la misma ruta, los dos ven la suma;
+  // cada uno sigue con su propio arqueo
+  const R=E.ruta;$('tRuta').classList.toggle('hidden',!R||R.personas<2);
+  if(R&&R.personas>1){const h=`<span>Total de toda la ruta ${esc(j.ruta)}</span><div class="big num">${fmt(R.total)}</div><small>${pl(R.pedidos)} · ${R.detalle.map(d=>`${d.propia?'Tú':esc(d.nombre)} (${d.rol==='conductor'?'conductor':'auxiliar'}) ${fmt(d.total)}`).join(' · ')}</small>`;
+    if($('tRuta').dataset.h!==h){$('tRuta').dataset.h=h;$('tRuta').innerHTML=h}}
   // arqueo
   if(!arqListo||j.cerrada){const a=j.arqueo||{cantidades:{},monedas:0};DEN.forEach(d=>{const el=$('b'+d);if(document.activeElement!==el)el.value=a.cantidades[d]||''});if(document.activeElement!==$('mon'))$('mon').value=a.monedas?Number(a.monedas).toLocaleString('es-CO'):'';arqListo=true}
   DEN.forEach(d=>$('b'+d).disabled=j.cerrada);$('mon').disabled=j.cerrada;
@@ -144,7 +130,7 @@ function listaPedidos(ps,editable,rolJ,admin){
   if(!ps||!ps.length)return '<p class="empty">Sin pedidos todavía.</p>';
   return ps.slice().reverse().map(p=>{
     const nota=p.anulado?'Anulado':p.ediciones?`Editado ${p.ediciones} ${p.ediciones===1?'vez':'veces'}`:'';
-    const btn=(editable&&!p.anulado)||admin?`<button type="button" data-ed="${esc(p.id)}">${!admin&&p.ediciones>=1?(rolJ==='auxiliar'?'Editar (código)':'Editar (admin)'):'Editar'}</button>`:'<span></span>';
+    const btn=(editable&&!p.anulado)||admin?`<button type="button" data-ed="${esc(p.id)}">${!admin&&p.ediciones>=1?'Editar (admin)':'Editar'}</button>`:'<span></span>';
     const tit=p.tipo==='especial'?`${esc(p.descripcion)} × ${p.cantidad}`:`Pedido ${esc(p.numero)}`;
     const cli=cliTxt(p.cliente_negocio,p.cliente_nombre,p.cliente_direccion,p.cliente_telefono);
     const det=(p.tipo==='especial'?` · ${p.cantidad} × ${fmt(p.valor_unitario)}`:'')+(p.metodo==='Mixto'?' · '+Object.entries(pagosDe(p)).map(([k,v])=>`${esc(k)} ${fmt(v)}`).join(' + '):'');
@@ -157,7 +143,7 @@ function listaPedidos(ps,editable,rolJ,admin){
 
 /* ===== iniciar jornada ===== */
 $('fIni').addEventListener('submit',async e=>{e.preventDefault();$('eIni').textContent='';
-  try{E=await rpc('iniciar_jornada',{p_token:token,p_ruta:$('jRuta').value,p_placa:$('jPlaca').value||null,p_auxiliar:$('jAux').value||null});arqListo=false;pintar()}catch(x){$('eIni').textContent=x.message}});
+  try{E=await rpc('iniciar_jornada',{p_token:token,p_ruta:$('jRuta').value,p_placa:$('jPlaca').value||null,p_auxiliar:null});arqListo=false;pintar()}catch(x){$('eIni').textContent=x.message}});
 
 /* ===== pedidos ===== */
 let METODOS=['Efectivo','Nequi','Bold','Daviplata','Bancolombia'];const BILL=()=>METODOS.filter(m=>m!=='Efectivo');
@@ -215,25 +201,19 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ed]');if(!
   const admin=esAdmin();
   const esp=p.tipo==='especial';$('edNorm').classList.toggle('hidden',esp);$('edEsp').classList.toggle('hidden',!esp);
   $('edValL').textContent=esp?'Valor por unidad ($)':'Valor ($)';$('edDesc').value=p.descripcion||'';$('edCant').value=p.cantidad||1;
-  $('edNum').value=p.numero||'';$('edVal').value=Number(esp?p.valor_unitario:p.valor).toLocaleString('es-CO');setM('edMet',p.metodo);const pgs=pagosDe(p);$('edMixF').querySelectorAll('.mixIn').forEach(i=>{const v=p.metodo==='Mixto'?Number(pgs[i.dataset.m]||0):0;i.value=v?v.toLocaleString('es-CO'):''});edMixR();$('edCNeg').value=p.cliente_negocio||'';$('edCNom').value=p.cliente_nombre||'';$('edCDir').value=p.cliente_direccion||'';$('edCTel').value=p.cliente_telefono||'';$('edAnu').checked=false;$('edCod').value='';$('eEd').textContent='';
+  $('edNum').value=p.numero||'';$('edVal').value=Number(esp?p.valor_unitario:p.valor).toLocaleString('es-CO');setM('edMet',p.metodo);const pgs=pagosDe(p);$('edMixF').querySelectorAll('.mixIn').forEach(i=>{const v=p.metodo==='Mixto'?Number(pgs[i.dataset.m]||0):0;i.value=v?v.toLocaleString('es-CO'):''});edMixR();$('edCNeg').value=p.cliente_negocio||'';$('edCNom').value=p.cliente_nombre||'';$('edCDir').value=p.cliente_direccion||'';$('edCTel').value=p.cliente_telefono||'';$('edAnu').checked=false;$('eEd').textContent='';
   // con factura, el valor y el cliente no se cambian (el servidor también lo impide)
   const conFac=!esp&&!!facDe(p.numero);$('edVal').readOnly=conFac;$('edFac').classList.toggle('hidden',!conFac);
-  const pideCod=!admin&&p.ediciones>=1&&fuente.rol==='auxiliar';
-  $('edCodBox').classList.toggle('hidden',!pideCod);
-  $('edInfo').textContent=admin?'Como administrador puedes corregir cualquier pedido.':p.ediciones===0?'Tienes una sola edición libre para este pedido.':fuente.rol==='auxiliar'?'Ya usaste la edición libre. Pide al conductor el código de 4 dígitos.':'Ya usaste la edición libre. Solo el administrador puede corregirlo.';
-  $('edOk').disabled=!admin&&p.ediciones>=1&&fuente.rol==='conductor';
+    $('edInfo').textContent=admin?'Como administrador puedes corregir cualquier pedido.':p.ediciones===0?'Tienes una sola edición libre para este pedido.':'Ya usaste la edición libre. Solo el administrador puede corregirlo.';
+  $('edOk').disabled=!admin&&p.ediciones>=1;
   $('dEd').showModal()});
 $('edCan').onclick=()=>$('dEd').close();
 $('fEd').addEventListener('submit',async e=>{e.preventDefault();const em=getM('edMet'),epg=em==='Mixto'?leerMix('edMixF'):null;
   if(epg&&!$('edAnu').checked){const er=validaMix(epg,edNeto());if(er){$('eEd').textContent=er;return}}
   const ecl=leerCli('edCNeg','edCNom','edCDir','edCTel'),ece=$('edAnu').checked?'':errCli(ecl);if(ece){$('eEd').textContent=ece;return}
-  try{await rpc('editar_pedido',{p_token:token,p_pedido:edP.id,p_numero:$('edNum').value,p_valor:num($('edVal').value),p_metodo:em,p_anular:$('edAnu').checked,p_codigo:$('edCod').value||null,p_descripcion:$('edDesc').value||null,p_cantidad:num($('edCant').value)||null,p_pagos:epg,p_cliente:ecl});
+  try{await rpc('editar_pedido',{p_token:token,p_pedido:edP.id,p_numero:$('edNum').value,p_valor:num($('edVal').value),p_metodo:em,p_anular:$('edAnu').checked,p_codigo:null,p_descripcion:$('edDesc').value||null,p_cantidad:num($('edCant').value)||null,p_pagos:epg,p_cliente:ecl});
     $('dEd').close();if(!$('vHist').classList.contains('hidden')&&edJornada)verJornada(edJornada.id);else refrescar()}catch(x){$('eEd').textContent=x.message}});
 
-/* ===== código del conductor (cambia cada 30 s) ===== */
-let codFin=0;
-async function pedirCodigo(){try{const c=await rpc('codigo_autorizacion',{p_token:token});$('codNum').textContent=c.codigo;codFin=Date.now()+c.restante*1000}catch(x){}}
-setInterval(()=>{if($('codBox').classList.contains('hidden')||$('vMain').classList.contains('hidden'))return;const r=Math.ceil((codFin-Date.now())/1000);if(r<=0){codFin=Date.now()+30000;pedirCodigo();return}$('codSeg').textContent=r;$('codRing').style.setProperty('--p',r/30*100)},1000);
 
 /* ===== arqueo ===== */
 let arqListo=false,arqT=null,arqPend=false;
@@ -265,15 +245,12 @@ $('crSi').onclick=async()=>{const b=$('crSi');b.disabled=true;$('eCr').textConte
   catch(x){$('eCr').textContent=x.message}finally{b.disabled=false}};
 const alertar=m=>{avHtml=null;$('aviso').innerHTML=`<div class="card compacta alerta">${esc(m)}</div>`};
 
-/* ===== al entrar: continuar con la jornada de hoy o reabrirla con autorización del conductor ===== */
-function preguntarJornada(){const j=E.jornada,t=totales(j.pedidos),cond=j.rol==='conductor';
+/* ===== al entrar: continuar con la jornada de hoy o reabrirla con el PIN propio ===== */
+function preguntarJornada(){const j=E.jornada,t=totales(j.pedidos);
   $('djTxt').textContent=j.cerrada?`Tu jornada de hoy en la ruta ${j.ruta} está cerrada (${pl(t.n)}). Puedes verla o reabrirla para continuar.`:`Tienes una jornada abierta hoy en la ruta ${j.ruta} con ${pl(t.n)}. ¿Deseas continuar con ella?`;
   $('djAbierta').classList.toggle('hidden',j.cerrada);$('fReab').classList.toggle('hidden',!j.cerrada);
-  $('raCod').value='';$('eRa').textContent='';$('raCod').type=cond?'password':'text';
-  $('raL').textContent=cond?'Tu PIN de 4 dígitos (autoriza el conductor)':'Código de 4 dígitos del conductor';
-  const sinCond=!cond&&!E.conductor;
-  $('raInfo').textContent=cond?'Como conductor, autorizas la reapertura con tu PIN.':sinCond?'No estás enlazado a un conductor; pide al administrador que la reabra.':`Pide a ${E.conductor.nombre} el código que aparece en su pantalla (cambia cada 30 segundos).`;
-  $('raOk').disabled=sinCond;$('raCod').disabled=sinCond;
+  $('raCod').value='';$('eRa').textContent='';
+  $('raInfo').textContent='Para reabrirla escribe tu propio PIN.';$('raOk').disabled=false;$('raCod').disabled=false;
   $('dJor').showModal()}
 $('djSeguir').onclick=()=>$('dJor').close();
 $('raVer').onclick=()=>$('dJor').close();
@@ -330,7 +307,7 @@ money($('fVal'));$('fVal').addEventListener('input',facTotal);
    las devoluciones o cambios (opcionales) y el método de pago, y al guardar queda registrado el pedido. ===== */
 /* Botones de cada factura: «Diligenciar» si falta registrarla; «Devolución o cambio» si ya es un pedido propio. */
 function botonesFac(f,j){if(j.cerrada)return '<span></span>';
-  if(!f.usada)return `<span class="dos-b"><button type="button" class="pri" data-fd="${esc(f.id)}">Diligenciar</button>${j.rol==='conductor'?`<button type="button" data-fq="${esc(f.id)}">Quitar</button>`:''}</span>`;
+  if(!f.usada)return `<span class="dos-b"><button type="button" class="pri" data-fd="${esc(f.id)}">Diligenciar</button>${f.mia?`<button type="button" data-fq="${esc(f.id)}">Quitar</button>`:''}</span>`;
   const p=(j.pedidos||[]).find(x=>x.tipo!=='especial'&&!x.anulado&&String(x.numero).trim()===f.numero);
   return p?`<button type="button" data-nv="${esc(p.id)}">Devolución o cambio</button>`:'<span></span>'}
 let dlF=null,dlNov=[];
@@ -381,9 +358,6 @@ $('fDil').addEventListener('submit',async e=>{e.preventDefault();$('eDil').textC
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-fq]');if(!b)return;
   if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='¿Quitar?';setTimeout(()=>{b.classList.remove('sure');b.textContent='Quitar'},4000);return}
   b.disabled=true;try{E=await rpc('eliminar_factura',{p_token:token,p_factura:b.dataset.fq});pintar()}catch(x){$('eFac').classList.remove('bien'),$('eFac').textContent=x.message;b.disabled=false}});
-/* Conductor: confirmar o rechazar al auxiliar que se enlazó a su ruta. */
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-ca],[data-ra]');if(!b)return;
-  b.disabled=true;try{E=await rpc('confirmar_auxiliar',{p_token:token,p_jornada:b.dataset.ca||b.dataset.ra,p_acepta:!!b.dataset.ca});pintar()}catch(x){alertar(x.message)}});
 /* Botón del aviso: abre la tarjeta de facturas y lleva al primer campo. */
 document.addEventListener('click',e=>{if(!e.target.closest('#avFac'))return;$('facDet').open=true;$('facDet').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});$('fNum').focus({preventScroll:true})});
 
@@ -430,7 +404,7 @@ function hojaNovedades(j){return [['Hora','# Pedido o producto','Tipo','Producto
   ...j.pedidos.flatMap(p=>(p.novedades||[]).map(n=>[hora(n.creada),p.tipo==='especial'?p.descripcion:p.numero,n.tipo==='devolucion'?'Devolución':'Cambio',n.producto,n.producto_nuevo||'',Number(n.valor),n.por||'',p.anulado?'Anulado':'Activo']))]}
 function hojaResumen(j){const t=totales(j.pedidos),a=j.arqueo,c=arqTot(a),er=efRed(j.pedidos);
   const r=[['Rutas de Reparto'],[],['Fecha',fechaLarga(j.fecha)],['Nombre',j.usuario.nombre],['Cédula',j.usuario.cedula],['Celular',j.usuario.celular],['Rol',j.rol==='conductor'?'Conductor':'Auxiliar'],['Ruta',j.ruta]];
-  if(j.rol==='conductor')r.push(['Placa',j.placa],['Auxiliar declarado',j.auxiliar_nombre]);
+  if(j.rol==='conductor')r.push(['Placa',j.placa]);
   r.push(['Inicio de jornada',fechaHora(j.creada)],['Cierre de jornada',j.cerrada?fechaHora(j.cerrada_en):'Abierta'],[],['Valor de las facturas',t.bruto],['Devoluciones',t.dev,t.ndev+(t.ndev===1?' devolución':' devoluciones')],['Total neto a cobrar',t.bruto-t.dev],['Cambios (control; no cambian el cobro)',t.cam,t.ncam+(t.ncam===1?' cambio':' cambios')],[],['Efectivo',t.ef,pl(t.cef)],...BILL().map(m=>[m,t.por[m]||0]),['Total billeteras',t.dig],['Gran total cobrado',t.ef+t.dig],[],['Pedidos realizados',t.n],['Con número',t.ncon],['Productos especiales',t.nesp,t.und+' unidades'],['Anulados',t.nanul],[],['Arqueo','Cantidad','Total']);
   DEN.forEach(d=>{const n=num(a?.cantidades?.[d]);r.push([fmt(d),n,n*d])});
   r.push(['Monedas','',Number(a?.monedas||0)],['Total contado','',c],['Efectivo esperado (redondeado a $00, $50 o $100)','',er],[c-er<0?'Falta':c-er>0?'Sobra':'Cuadra','',Math.abs(c-er)]);return r}
@@ -451,7 +425,7 @@ async function exportarExcel(btn,j,auxs){
   try{await cargarXLSX();exportar(j,auxs)}
   catch(e){alertar('No se pudo cargar el generador de Excel. Revisa la conexión.')}
   finally{btn.disabled=false;btn.textContent=txt}}
-$('bExcel').onclick=()=>exportarExcel($('bExcel'),E.jornada,E.jornada.rol==='conductor'?E.auxiliares:[]);
+$('bExcel').onclick=()=>exportarExcel($('bExcel'),E.jornada,[]);
 
 /* ===== historial y administración ===== */
 let todas=[],hAdm=false;

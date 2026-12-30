@@ -10,7 +10,7 @@
 <link rel="icon" href="data:,">
 <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/app.css?v=21">
+<link rel="stylesheet" href="assets/css/app.css?v=22">
 </head>
 <body>
 <main>
@@ -57,7 +57,6 @@
     <div class="f"><label for="jRuta">Ruta del día</label><input id="jRuta" required></div>
     <div id="jCond">
       <div class="f"><label for="jPlaca">Placa del vehículo</label><input id="jPlaca" maxlength="7"></div>
-      <div class="f"><label for="jAux">Auxiliar que va contigo (nombre y apellido)</label><input id="jAux"></div>
     </div>
     <button class="pri ancho" type="submit">Iniciar jornada</button>
     <p class="err" id="eIni" role="alert"></p>
@@ -120,7 +119,6 @@
       <p class="err" id="ePed" role="status"></p>
     </form>
     <div class="tot">
-      <div class="t cod hidden" id="codBox"><div><span>Código para autorizar al auxiliar (ediciones y reabrir su jornada)</span><div class="big num" id="codNum">----</div></div><div class="ring" id="codRing"><b id="codSeg">30</b></div></div>
       <div class="pair">
         <div class="t"><span>Efectivo</span><div class="big num" id="tEf"></div><small id="cEf"></small></div>
         <div class="t"><span>Billeteras</span><div class="big num" id="tNq"></div><small id="cNq"></small></div>
@@ -134,7 +132,6 @@
   </div>
 
   <section class="card"><div class="cabeza"><h2 class="m0">Mis pedidos</h2><button type="button" id="bNov" class="hidden">Devolución o cambio</button></div><div id="lista"></div></section>
-  <section class="card hidden" id="auxBox"><h2>Auxiliar en vivo</h2><p class="mute sube">Solo lectura. Se actualiza cada pocos segundos.</p><div id="auxCont"></div></section>
 
   <section class="card">
     <h2>Arqueo de efectivo</h2>
@@ -190,7 +187,6 @@
     <div class="seg segm" id="edMet"></div>
     <div id="edMix" class="hidden f"><div class="mixf" id="edMixF"></div><p class="mute mt8">En efectivo: <b class="num tinta" id="edEfR">$0</b></p></div>
     <label class="anular"><input id="edAnu" type="checkbox"> Anular este pedido</label>
-    <div class="f hidden" id="edCodBox"><label for="edCod">Código de 4 dígitos que te dicta el conductor</label><input id="edCod" inputmode="numeric" maxlength="4"></div>
     <div class="dos"><button type="button" id="edCan">Cancelar</button><button class="pri" type="submit" id="edOk">Guardar</button></div>
     <p class="err" id="eEd" role="alert"></p>
   </form>
@@ -236,7 +232,7 @@
 
 <dialog id="dCerrar" aria-labelledby="crTit">
   <h2 id="crTit">¿Cerrar la jornada de hoy?</h2>
-  <p class="aviso-cierre">Al cerrarla ya no podrás agregar ni editar pedidos ni cambiar el arqueo. Para volver a abrirla necesitarás la autorización del conductor.</p>
+  <p class="aviso-cierre">Al cerrarla ya no podrás agregar ni editar pedidos ni cambiar el arqueo. Para volver a abrirla necesitarás tu PIN.</p>
   <p class="mute fs14" id="crRes"></p>
   <div class="dos"><button type="button" id="crNo">Cancelar</button><button class="pri" type="button" id="crSi">Sí, cerrar jornada</button></div>
   <p class="err" id="eCr" role="alert"></p>
@@ -247,7 +243,7 @@
   <p id="djTxt"></p>
   <div id="djAbierta"><button class="pri ancho" type="button" id="djSeguir">Continuar con la jornada</button></div>
   <form id="fReab" class="hidden" autocomplete="off">
-    <div class="f"><label for="raCod" id="raL">Código de 4 dígitos del conductor</label><input id="raCod" inputmode="numeric" maxlength="4" autocomplete="off"></div>
+    <div class="f"><label for="raCod" id="raL">Tu PIN de 4 dígitos</label><input id="raCod" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>
     <p class="mute fs14" id="raInfo"></p>
     <div class="dos"><button type="button" id="raVer">Solo ver</button><button class="pri" type="submit" id="raOk">Reabrir y continuar</button></div>
     <p class="err" id="eRa" role="alert"></p>
@@ -255,6 +251,6 @@
 </dialog>
 </main>
 
-<script src="assets/js/app.js?v=20"></script>
+<script src="assets/js/app.js?v=21"></script>
 </body>
 </html>
