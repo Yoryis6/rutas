@@ -10,7 +10,7 @@
 <link rel="icon" href="data:,">
 <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/app.css?v=20">
+<link rel="stylesheet" href="assets/css/app.css?v=21">
 </head>
 <body>
 <main>
@@ -69,7 +69,7 @@
   <div id="aviso"></div>
   <details class="card fac" id="facDet">
     <summary><h2 class="m0">Facturas de la ruta <span class="mute" id="facCnt"></span></h2></summary>
-    <p class="mute fs14">Las facturas que cargues también las ve tu compañero de ruta. Si un número de pedido o un código ya está cargado, se deja la primera. Después, al registrar el pedido, basta con escribir el número.</p>
+    <p class="mute fs14">Las facturas que cargues también las ve tu compañero de ruta. Si un número de pedido o un código ya está cargado, se deja la primera. Después, toca <b>Diligenciar</b> en la factura para anotar el pago y las devoluciones o cambios.</p>
     <form id="fFac" autocomplete="off">
       <div class="row f">
         <div><label for="fNum"># de pedido</label><input id="fNum" inputmode="numeric" maxlength="30" required></div>
@@ -90,14 +90,15 @@
   </details>
   <div class="top">
     <form class="card" id="fPed" autocomplete="off">
-      <h2>Registrar pedido</h2>
-      <div class="seg" id="pTipo"><button type="button" data-v="pedido" aria-pressed="true">Con número</button><button type="button" data-v="especial" aria-pressed="false">Producto especial</button></div>
-      <div id="fNorm">
+      <h2>Registrar producto especial</h2>
+      <p class="mute fs14">Para productos sin número de pedido, como anchetas. Los pedidos con número se registran desde su factura con <b>Diligenciar</b>.</p>
+      <div class="seg hidden" id="pTipo"><button type="button" data-v="pedido" aria-pressed="false">Con número</button><button type="button" data-v="especial" aria-pressed="true">Producto especial</button></div>
+      <div id="fNorm" class="hidden">
         <div class="f"><label for="pNum"># de pedido</label><input id="pNum" inputmode="numeric"></div>
         <div class="fac-info hidden" id="pFac" role="status"></div>
         <div class="f"><label for="pVal">Valor del pedido ($)</label><input id="pVal" class="num" inputmode="numeric"></div>
       </div>
-      <div id="fEsp" class="hidden">
+      <div id="fEsp">
         <div class="f"><label for="eDesc">Producto</label><input id="eDesc" list="sugList" placeholder="Ejemplo: Ancheta" autocomplete="off"><datalist id="sugList"></datalist></div>
         <div class="row f">
           <div><label for="eCant">Cantidad</label><div class="qty"><button type="button" id="qMenos" aria-label="Restar uno">−</button><input id="eCant" class="num" inputmode="numeric" value="1"><button type="button" id="qMas" aria-label="Sumar uno">+</button></div></div>
@@ -210,6 +211,29 @@
   </form>
 </dialog>
 
+<dialog id="dDil" aria-labelledby="dlTit">
+  <form id="fDil" autocomplete="off">
+    <h2 id="dlTit">Diligenciar factura</h2>
+    <div class="fac-info" id="dlInfo"></div>
+    <fieldset class="desc">
+      <legend>Devoluciones y cambios <span class="mute">(opcional)</span></legend>
+      <div id="dlNovLista"></div>
+      <div class="seg" id="dlTipo"><button type="button" data-v="devolucion" aria-pressed="true">Devolución</button><button type="button" data-v="cambio" aria-pressed="false">Cambio</button></div>
+      <div class="f"><label for="dlProd" id="dlProdL">Producto devuelto</label><input id="dlProd" maxlength="80"></div>
+      <div class="f hidden" id="dlNuevoBox"><label for="dlNuevo">Producto que se entrega a cambio</label><input id="dlNuevo" maxlength="80"></div>
+      <div class="f"><label for="dlVal" id="dlValL">Valor devuelto ($)</label><input id="dlVal" class="num" inputmode="numeric"></div>
+      <button type="button" id="dlNovMas" class="ancho">Agregar a esta factura</button>
+    </fieldset>
+    <p class="tot-fac" id="dlTot" aria-live="polite">A cobrar: <b class="num tinta">$0</b></p>
+    <p class="mute fs14 sube" id="dlRed"></p>
+    <label>Método de pago</label>
+    <div class="seg segm" id="dlMet"></div>
+    <div id="dlMix" class="hidden f"><p class="mute fs14 m0">Escribe lo pagado por cada billetera. El resto se cuenta como efectivo.</p><div class="mixf" id="dlMixF"></div><p class="mute mt8">En efectivo: <b class="num tinta" id="dlEfR">$0</b></p></div>
+    <div class="dos"><button type="button" id="dlCan">Cancelar</button><button class="pri" type="submit" id="dlOk">Guardar pedido</button></div>
+    <p class="err" id="eDil" role="alert"></p>
+  </form>
+</dialog>
+
 <dialog id="dCerrar" aria-labelledby="crTit">
   <h2 id="crTit">¿Cerrar la jornada de hoy?</h2>
   <p class="aviso-cierre">Al cerrarla ya no podrás agregar ni editar pedidos ni cambiar el arqueo. Para volver a abrirla necesitarás la autorización del conductor.</p>
@@ -231,6 +255,6 @@
 </dialog>
 </main>
 
-<script src="assets/js/app.js?v=19"></script>
+<script src="assets/js/app.js?v=20"></script>
 </body>
 </html>
