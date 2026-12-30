@@ -10,7 +10,7 @@
 <link rel="icon" href="data:,">
 <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/app.css?v=23">
+<link rel="stylesheet" href="assets/css/app.css?v=24">
 </head>
 <body>
 <main>
@@ -66,24 +66,23 @@
 
 <section id="vMain" class="hidden">
   <div id="aviso"></div>
-  <details class="card fac" id="facDet">
-    <summary><h2 class="m0">Facturas de la ruta <span class="mute" id="facCnt"></span></h2></summary>
-    <p class="mute fs14">Las facturas que cargues también las ve tu compañero de ruta. Si un número de pedido o un código ya está cargado, se deja la primera. Después, toca <b>Liquidar factura</b> para anotar si lleva descuentos o cambios y el método de pago.</p>
-    <form id="fFac" autocomplete="off">
-      <div class="row f">
-        <div><label for="fNum"># de pedido</label><input id="fNum" inputmode="numeric" maxlength="30" required></div>
-        <div><label for="fCod">Código de la factura</label><input id="fCod" maxlength="40" autocapitalize="characters" required></div>
-      </div>
-      <div class="f"><label for="fVal">Valor total de la factura ($)</label><input id="fVal" class="num" inputmode="numeric" required></div>
-      <button class="pri ancho" type="submit">Cargar factura</button>
-      <p class="err" id="eFac" role="status"></p>
-    </form>
-    <div id="facLista"></div>
-  </details>
   <div class="top">
-    <form class="card" id="fPed" autocomplete="off">
-      <h2>Registrar producto especial</h2>
-      <p class="mute fs14">Para productos sin número de pedido, como anchetas. Los pedidos con número se registran desde su factura con <b>Liquidar factura</b>.</p>
+    <div class="card" id="regCard">
+      <h2>Registrar</h2>
+      <div class="seg" id="regTipo" role="group" aria-label="Qué vas a registrar"><button type="button" data-v="factura" aria-pressed="false">Registrar nuevo pedido</button><button type="button" data-v="especial" aria-pressed="false">Registrar pedido especial</button></div>
+      <p class="mute fs14" id="regAyuda">Elige qué vas a registrar.</p>
+      <form id="fFac" class="hidden" autocomplete="off">
+        <p class="mute fs14">Escribe los datos de la factura. Si un número de pedido o un código ya está cargado en la ruta, se deja la primera. Cuando la entregues, toca <b>Liquidar factura</b> en la lista.</p>
+        <div class="row f">
+          <div><label for="fNum"># de pedido</label><input id="fNum" inputmode="numeric" maxlength="30" required></div>
+          <div><label for="fCod">Código de la factura</label><input id="fCod" maxlength="40" autocapitalize="characters" required></div>
+        </div>
+        <div class="f"><label for="fVal">Valor total de la factura ($)</label><input id="fVal" class="num" inputmode="numeric" required></div>
+        <button class="pri ancho grande" type="submit">Registrar pedido</button>
+        <p class="err" id="eFac" role="status"></p>
+      </form>
+      <form id="fPed" class="hidden" autocomplete="off">
+      <p class="mute fs14">Para productos sin número de pedido, como anchetas.</p>
       <div class="seg hidden" id="pTipo"><button type="button" data-v="pedido" aria-pressed="false">Con número</button><button type="button" data-v="especial" aria-pressed="true">Producto especial</button></div>
       <div id="fNorm" class="hidden">
         <div class="f"><label for="pNum"># de pedido</label><input id="pNum" inputmode="numeric"></div>
@@ -108,9 +107,10 @@
       <label>Método de pago</label>
       <div class="seg segm" id="pMet"></div>
       <div id="pMix" class="hidden f"><p class="mute mb8 fs14">Escribe lo pagado por cada billetera. El resto se cuenta como efectivo.</p><div class="mixf" id="pMixF"></div><p class="mute mt8">En efectivo: <b class="num tinta" id="pEfR">$0</b></p></div>
-      <button class="pri ancho grande" type="submit">Agregar pedido</button>
+      <button class="pri ancho grande" type="submit">Registrar pedido especial</button>
       <p class="err" id="ePed" role="status"></p>
-    </form>
+      </form>
+    </div>
     <div class="tot">
       <div class="pair">
         <div class="t"><span>Efectivo</span><div class="big num" id="tEf"></div><small id="cEf"></small></div>
@@ -124,6 +124,12 @@
     </div>
   </div>
 
+  <section class="card" id="facDet">
+    <h2>Facturas de la ruta <span class="mute" id="facCnt"></span></h2>
+    <p class="mute fs14 sube">Las ven y las cargan tú y tu compañero de ruta. Al entregar cada una, toca <b>Liquidar factura</b> para anotar si lleva descuentos o cambios y el método de pago.</p>
+    <p class="err bien" id="eLiq" role="status"></p>
+    <div id="facLista"></div>
+  </section>
   <section class="card"><div class="cabeza"><h2 class="m0">Mis pedidos</h2><button type="button" id="bNov" class="hidden">Devolución o cambio</button></div><div id="lista"></div></section>
 
   <section class="card">
@@ -249,6 +255,6 @@
 </dialog>
 </main>
 
-<script src="assets/js/app.js?v=22"></script>
+<script src="assets/js/app.js?v=23"></script>
 </body>
 </html>

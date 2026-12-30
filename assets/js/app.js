@@ -279,6 +279,13 @@ function verFactura(){const f=tipo.get()==='pedido'?facDe($('pNum').value):null;
 $('pNum').addEventListener('input',()=>{verFactura();pMixR()});
 /* Descuentos de la factura (30-12-2026): opcionales; cada uno con el producto y el valor a descontar. */
 const descTxt=f=>(f.descuentos||[]).length?`<div class="s">Factura ${fmt(f.valor_bruto)} · descuentos: ${f.descuentos.map(d=>`${esc(d.producto)} ${fmt(d.valor)}`).join(' · ')}</div>`:'';
+/* Dos botones (30-12-2026): «Registrar nuevo pedido» abre el formulario de la factura (número, código y valor)
+   y «Registrar pedido especial» el de los productos sin número, como anchetas. Hasta elegir, no se ve ninguno. */
+function regVer(v){document.querySelectorAll('#regTipo [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
+  $('fFac').classList.toggle('hidden',v!=='factura');$('fPed').classList.toggle('hidden',v!=='especial');$('regAyuda').classList.toggle('hidden',!!v);
+  const f=v==='factura'?$('fNum'):v==='especial'?$('eDesc'):null;if(f&&!f.disabled)f.focus()}
+document.querySelectorAll('#regTipo [data-v]').forEach(b=>b.addEventListener('click',()=>regVer(b.dataset.v)));
+/* Mensaje bajo el formulario de facturas: verde si salió bien, rojo si es un error. */
 const msgFac=(t,ok)=>{$('eFac').textContent=t;$('eFac').classList.toggle('bien',!!ok)};
 $('fFac').addEventListener('submit',async e=>{e.preventDefault();msgFac('');
   const n=$('fNum').value.trim(),c=$('fCod').value.trim().toUpperCase(),v=num($('fVal').value);
@@ -287,7 +294,7 @@ $('fFac').addEventListener('submit',async e=>{e.preventDefault();msgFac('');
   if((E.facturas||[]).some(f=>f.codigo&&f.codigo.toUpperCase()===c.toUpperCase())){$('eFac').classList.remove('bien'),$('eFac').textContent=`El código de factura ${c} ya está cargado; se deja la primera.`;return}
   const b=$('fFac').querySelector('[type=submit]');b.disabled=true;
   try{E=await rpc('agregar_factura',{p_token:token,p_numero:n,p_codigo:c,p_valor:v});['fNum','fCod','fVal'].forEach(i=>$(i).value='');
-    pintar();msgFac(`Factura ${c} del pedido ${n} cargada por ${fmt(v)}. Cuando la entregues, toca «Liquidar factura».`,true);$('fNum').focus()}catch(x){$('eFac').classList.remove('bien'),$('eFac').textContent=x.message}finally{b.disabled=false}});
+    pintar();msgFac(`Pedido ${n} registrado con la factura ${c} por ${fmt(v)}. Cuando lo entregues, toca «Liquidar factura» en la lista de abajo.`,true);$('fNum').focus()}catch(x){$('eFac').classList.remove('bien'),$('eFac').textContent=x.message}finally{b.disabled=false}});
 money($('fVal'));
 /* ===== liquidar una factura (30-12-2026): primero se carga la factura; después, desde ella, se anotan
    las devoluciones o cambios (opcionales) y el método de pago, y al guardar queda registrado el pedido. ===== */
@@ -341,7 +348,7 @@ $('fDil').addEventListener('submit',async e=>{e.preventDefault();$('eDil').textC
     // las devoluciones y cambios se anotan en el pedido recién creado; el pago se ajusta solo en el servidor
     for(const x of dlNov){E=await rpc('registrar_novedad',{p_token:token,p_pedido:p.id,p_tipo:x.tipo,p_producto:x.producto,p_producto_nuevo:x.producto_nuevo,p_valor:x.valor})}
     $('dDil').close();pintar();
-    msgFac(`Factura del pedido ${num_} liquidada: ${fmt(n)} en ${textoPago(m,pg||{},n)}${dlNov.length?` (con ${dlNov.length} ${dlNov.length===1?'descuento o cambio':'descuentos o cambios'})`:''} · ${hora(new Date())}`,true);
+    $('eLiq').textContent=(`Factura del pedido ${num_} liquidada: ${fmt(n)} en ${textoPago(m,pg||{},n)}${dlNov.length?` (con ${dlNov.length} ${dlNov.length===1?'descuento o cambio':'descuentos o cambios'})`:''} · ${hora(new Date())}`);
   }catch(x){
     // si el pedido ya quedó registrado pero falló una novedad, se avisa para anotarla desde la lista
     const ya=E&&E.jornada&&E.jornada.pedidos.some(q=>q.tipo!=='especial'&&!q.anulado&&String(q.numero).trim()===num_);
@@ -353,7 +360,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-fq]'
   if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='¿Quitar?';setTimeout(()=>{b.classList.remove('sure');b.textContent='Quitar'},4000);return}
   b.disabled=true;try{E=await rpc('eliminar_factura',{p_token:token,p_factura:b.dataset.fq});pintar()}catch(x){$('eFac').classList.remove('bien'),$('eFac').textContent=x.message;b.disabled=false}});
 /* Botón del aviso: abre la tarjeta de facturas y lleva al primer campo. */
-document.addEventListener('click',e=>{if(!e.target.closest('#avFac'))return;$('facDet').open=true;$('facDet').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});$('fNum').focus({preventScroll:true})});
+document.addEventListener('click',e=>{if(!e.target.closest('#avFac'))return;regVer('factura');$('regCard').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});$('fNum').focus({preventScroll:true})});
 
 /* ===== devoluciones y cambios (imprevistos en la entrega) ===== */
 let nvP=null;
