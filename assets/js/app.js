@@ -51,7 +51,7 @@ $('tIng').onclick=()=>tab(false);$('tReg').onclick=()=>tab(true);
 /* Al completar una casilla de largo fijo pasa sola a la siguiente (30-12-2026): # de pedido (2 dígitos) →
    código de la factura (6) → valor; en el registro, celular (10) → PIN (4) → repetir PIN. */
 const saltar=(de,a)=>$(de).addEventListener('input',()=>{const el=$(de);if(el.value.length>=el.maxLength)$(a).focus()});
-saltar('fNum','fCod');saltar('fCod','fVal');saltar('rCel','rPin');saltar('rPin','rPin2');
+saltar('rCel','rPin');saltar('rPin','rPin2');
 /* Datos del cliente (opcionales). El servidor los vuelve a limpiar y validar. */
 const leerCli=(g,n,d,t)=>({negocio:$(g).value.trim(),nombre:$(n).value.trim(),direccion:$(d).value.trim(),telefono:$(t).value.replace(/\D/g,'')});
 const errCli=c=>c.telefono&&(c.telefono.length<7||c.telefono.length>10)?'El teléfono del cliente debe tener entre 7 y 10 dígitos.':'';
@@ -321,6 +321,15 @@ $('fReab').addEventListener('submit',async e=>{e.preventDefault();$('eRa').textC
 
 /* ===== facturas de la ruta (las cargan el conductor y el auxiliar; las ven los dos) ===== */
 const facDe=n=>{n=String(n||'').trim();return n?(E&&E.facturas||[]).find(f=>f.numero===n):null};
+/* Aviso en el momento de pedido o código repetido (30-12-2026): al completar los 2 dígitos del pedido o los 6
+   del código, si ya está cargado en la ruta del día la casilla se pone en rojo con el aviso y no pasa a la siguiente. */
+function repetida(){const n=$('fNum').value,c=$('fCod').value;
+  const fn=n.length===2?facDe(n):null,fc=c.length===6?(E&&E.facturas||[]).find(f=>f.codigo&&f.codigo.toUpperCase()===c.toUpperCase()):null;
+  $('fNum').setAttribute('aria-invalid',fn?'true':'false');$('fCod').setAttribute('aria-invalid',fc?'true':'false');
+  const t=fn?`El pedido ${n} ya está cargado${fn.codigo?' con la factura '+fn.codigo:''}. No lo digites otra vez.`:fc?`El código de factura ${c} ya está cargado en el pedido ${fc.numero}. No lo digites otra vez.`:'';
+  $('fRep').textContent=t;return {fn,fc}}
+$('fNum').addEventListener('input',()=>{const r=repetida();if(r.fn)$('fNum').select();else if($('fNum').value.length>=2)$('fCod').focus()});
+$('fCod').addEventListener('input',()=>{const r=repetida();if(r.fc)$('fCod').select();else if($('fCod').value.length>=6)$('fVal').focus()});
 function pintarFacturas(j){const fs=E.facturas||[];
   $('facCnt').textContent=fs.length?`(${fs.length})`:'';
   $('fFac').querySelectorAll('input,button').forEach(el=>el.disabled=j.cerrada);

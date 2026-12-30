@@ -264,3 +264,10 @@ dialog.qr-full button{width:min(440px,100%);min-height:56px;font-size:17px;flex:
 .vp-f>b{text-align:right;overflow-wrap:anywhere}
 .vp-t{font-size:15px;margin:14px 0 4px}
 .vp-tot{display:flex;justify-content:space-between;align-items:baseline;margin-top:10px;padding-top:10px;border-top:2px solid var(--ink);font-size:18px}
+
+/* Pedido o código repetido (30-12-2026): la casilla se marca en rojo mientras el número ya esté cargado en la ruta.
+   Se usa el rojo oscuro #c62a2f (el mismo del botón de facturas pendientes) para que el borde se vea bien. */
+input[aria-invalid="true"]{border-color:#c62a2f;box-shadow:0 0 0 2px #c62a2f;background:light-dark(#fdecec,#3a1416)}
+/* El aviso de repetido va justo debajo de las casillas, en el mismo rojo oscuro, para leerlo sin bajar la vista. */
+.err.rep{color:light-dark(#c62a2f,#ff8a8a);font-weight:600;margin:0 0 8px}
+.err.rep:empty{min-height:0;margin:0}

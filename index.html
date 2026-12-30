@@ -10,7 +10,7 @@
 <link rel="icon" href="data:,">
 <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/app.css?v=30">
+<link rel="stylesheet" href="assets/css/app.css?v=31">
 </head>
 <body>
 <main>
@@ -120,9 +120,10 @@
       <form id="fFac" class="hidden" autocomplete="off">
         <p class="mute fs14">Escribe los datos de la factura. Si un número de pedido o un código ya está cargado en la ruta, se deja la primera. Cuando la entregues, toca <b>Liquidar factura</b> en la lista.</p>
         <div class="row f">
-          <div><label for="fNum"># de pedido (2 dígitos)</label><input id="fNum" pattern="[0-9]*" inputmode="numeric" maxlength="2" required></div>
-          <div><label for="fCod">Código de la factura (6 dígitos)</label><input id="fCod" pattern="[0-9]*" inputmode="numeric" maxlength="6" required></div>
+          <div><label for="fNum"># de pedido (2 dígitos)</label><input id="fNum" aria-describedby="fRep" pattern="[0-9]*" inputmode="numeric" maxlength="2" required></div>
+          <div><label for="fCod">Código de la factura (6 dígitos)</label><input id="fCod" aria-describedby="fRep" pattern="[0-9]*" inputmode="numeric" maxlength="6" required></div>
         </div>
+        <p class="err rep" id="fRep" role="alert"></p>
         <div class="f"><label for="fVal">Valor total de la factura ($)</label><input id="fVal" class="num" inputmode="numeric" required></div>
         <button class="pri ancho grande" type="submit">Registrar pedido</button>
         <p class="err" id="eFac" role="status"></p>
@@ -285,6 +286,6 @@
 </dialog>
 </main>
 
-<script src="assets/js/app.js?v=32"></script>
+<script src="assets/js/app.js?v=33"></script>
 </body>
 </html>

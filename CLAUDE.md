@@ -144,6 +144,7 @@ Una vez que yo responda, propone cómo quedaría la **Sección 2** y espera mi c
   - 30-12-2026: al cargar la factura, el **# de pedido tiene 2 dígitos** y el **código de la factura 6 dígitos** (se valida en el navegador con aviso en español); al completar cada casilla de largo fijo se **pasa sola a la siguiente** (pedido → código → valor; en el registro, celular → PIN → repetir PIN).
   - 30-12-2026: los productos de descuentos, devoluciones y cambios se anotan por su **ítem** (número), no por nombre; los anotados antes con nombre se muestran igual. El pedido especial sigue con su descripción (por confirmar con el usuario).
   - 30-12-2026: en «Mis pedidos» (y en el detalle del historial) cada pedido tiene **Ver**, y tocar la fila también lo abre: una ventana solo de consulta con estado, fecha y hora, ediciones, # de pedido y código, valor de la factura, descuentos, devoluciones, cambios, pago y total cobrado; desde ahí «Editar» lleva al editor si se puede.
+  - 30-12-2026: al cargar la factura, apenas se completan los 2 dígitos del pedido o los 6 del código, si ya está cargado en la ruta del día la casilla se pone **en rojo** con el aviso «… ya está cargado… No lo digites otra vez» justo debajo, y no pasa a la siguiente casilla (el servidor también lo rechaza).
   - 21-12-2026: GPS equilibrado entre precisión y batería (envío por movimiento y con un tiempo mínimo entre envíos, no fijo cada pocos segundos).
 
 ---
