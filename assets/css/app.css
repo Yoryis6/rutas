@@ -278,3 +278,10 @@ input[aria-invalid="true"]{border-color:#c62a2f;box-shadow:0 0 0 2px #c62a2f;bac
    fila pasan a la siguiente repartiendo el espacio. */
 .segm{display:flex;flex-wrap:wrap;gap:8px}
 .segm button{flex:1 1 auto;min-width:88px;max-width:100%;font-size:15px;line-height:1.2;white-space:nowrap;overflow-wrap:normal;padding:0 14px}
+
+/* Arqueo en tres niveles (30-12-2026): arriba, lado a lado, el total en billetes y el total en monedas; debajo,
+   la suma de los dos (total contado); y más abajo, como antes, el efectivo según los pedidos y la diferencia. */
+.sum-2{grid-template-columns:1fr 1fr}
+.sum-2 .big{font-size:22px}
+.sum-1{grid-template-columns:1fr}
+.sum-2+.sum,.sum-1+.sum{margin-top:12px}

@@ -283,7 +283,7 @@ async function guardarArq(){arqPend=false;const c={};DEN.forEach(d=>{const n=num
   try{await rpc('guardar_arqueo',{p_token:token,p_cantidades:c,p_monedas:num($('mon').value)});$('arqEst').textContent='Guardado a las '+hora(new Date())}catch(x){$('arqEst').textContent=x.message}}
 function arqueo(){
   let c=0;DEN.forEach(d=>{const t=num($('b'+d).value)*d;c+=t;$('s'+d).textContent=fmt(t)});
-  const m=num($('mon').value);$('sMon').textContent=fmt(m);c+=m;
+  const m=num($('mon').value);$('sMon').textContent=fmt(m);$('tBil').textContent=fmt(c);$('tMon').textContent=fmt(m);c+=m;
   const ps=E&&E.jornada?E.jornada.pedidos:[],esp=efRed(ps),ex=totales(ps).ef,dif=c-esp;
   $('contado').textContent=fmt(c);$('esperado').textContent=fmt(esp);
   $('espEx').textContent=esp!==ex?'Exacto: '+fmt(ex):'';

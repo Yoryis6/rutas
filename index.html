@@ -10,7 +10,7 @@
 <link rel="icon" href="data:,">
 <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/app.css?v=32">
+<link rel="stylesheet" href="assets/css/app.css?v=33">
 </head>
 <body>
 <main>
@@ -182,8 +182,14 @@
     <div class="den mute fs13"><div>Billete</div><div class="tc">Cantidad</div><div class="te">Total</div></div>
     <div id="billetes"></div>
     <div class="den denm monedas"><div class="b6">Monedas</div><input id="mon" class="num" inputmode="numeric" aria-label="Total en monedas" placeholder="$ total"><div class="st num" id="sMon">$0</div></div>
+    <div class="sum sum-2">
+      <div><span>Total en billetes</span><div class="big num" id="tBil">$0</div></div>
+      <div><span>Total en monedas</span><div class="big num" id="tMon">$0</div></div>
+    </div>
+    <div class="sum sum-1">
+      <div><span>Total contado (billetes + monedas)</span><div class="big num" id="contado"></div></div>
+    </div>
     <div class="sum">
-      <div><span>Total contado</span><div class="big num" id="contado"></div></div>
       <div><span>Efectivo según mis pedidos (redondeado)</span><div class="big num" id="esperado"></div><small class="mute" id="espEx"></small></div>
       <div><span id="difL">Diferencia</span><div class="big num" id="dif"></div></div>
     </div>
@@ -286,6 +292,6 @@
 </dialog>
 </main>
 
-<script src="assets/js/app.js?v=33"></script>
+<script src="assets/js/app.js?v=34"></script>
 </body>
 </html>
