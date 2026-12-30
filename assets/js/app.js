@@ -42,7 +42,7 @@ const digits=el=>el.addEventListener('input',()=>{el.value=el.value.replace(/\D/
 const rol=seg('rRol');
 const tab=reg=>{$('tIng').setAttribute('aria-selected',!reg);$('tReg').setAttribute('aria-selected',reg);$('fIng').classList.toggle('hidden',reg);$('fReg').classList.toggle('hidden',!reg)};
 $('tIng').onclick=()=>tab(false);$('tReg').onclick=()=>tab(true);
-['iCed','iPin','rCed','rCel','rPin','rPin2','edCod','pNum','cTel','edCTel','fNum','fTel','raCod'].forEach(i=>digits($(i)));
+['iCed','iPin','rCed','rCel','rPin','rPin2','edCod','pNum','cTel','edCTel','fNum','raCod'].forEach(i=>digits($(i)));
 /* Datos del cliente (opcionales). El servidor los vuelve a limpiar y validar. */
 const leerCli=(g,n,d,t)=>({negocio:$(g).value.trim(),nombre:$(n).value.trim(),direccion:$(d).value.trim(),telefono:$(t).value.replace(/\D/g,'')});
 const errCli=c=>c.telefono&&(c.telefono.length<7||c.telefono.length>10)?'El teléfono del cliente debe tener entre 7 y 10 dígitos.':'';
@@ -186,7 +186,7 @@ $('fPed').addEventListener('submit',async e=>{e.preventDefault();const m=getM('p
   if(pg){const er=validaMix(pg,totalActual());if(er){$('ePed').textContent=er;return}}
   const pago=textoPago(m,pg||{},totalActual());
   const fac=tipo.get()==='pedido'?facDe($('pNum').value):null;
-  const cl=fac?null:leerCli('cNeg','cNom','cDir','cTel'),ec=cl?errCli(cl):'';if(ec){$('ePed').textContent=ec;return}
+  const cl=null,ec='';if(ec){$('ePed').textContent=ec;return}
   try{
     if(tipo.get()==='especial'){
       const d=$('eDesc').value.trim(),c=num($('eCant').value),v=num($('eVal').value);
@@ -216,7 +216,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ed]');if(!
   $('edValL').textContent=esp?'Valor por unidad ($)':'Valor ($)';$('edDesc').value=p.descripcion||'';$('edCant').value=p.cantidad||1;
   $('edNum').value=p.numero||'';$('edVal').value=Number(esp?p.valor_unitario:p.valor).toLocaleString('es-CO');setM('edMet',p.metodo);const pgs=pagosDe(p);$('edMixF').querySelectorAll('.mixIn').forEach(i=>{const v=p.metodo==='Mixto'?Number(pgs[i.dataset.m]||0):0;i.value=v?v.toLocaleString('es-CO'):''});edMixR();$('edCNeg').value=p.cliente_negocio||'';$('edCNom').value=p.cliente_nombre||'';$('edCDir').value=p.cliente_direccion||'';$('edCTel').value=p.cliente_telefono||'';$('edAnu').checked=false;$('edCod').value='';$('eEd').textContent='';
   // con factura, el valor y el cliente no se cambian (el servidor también lo impide)
-  const conFac=!esp&&!!facDe(p.numero);$('edVal').readOnly=conFac;$('edFac').classList.toggle('hidden',!conFac);$('edCli').classList.toggle('hidden',conFac);
+  const conFac=!esp&&!!facDe(p.numero);$('edVal').readOnly=conFac;$('edFac').classList.toggle('hidden',!conFac);
   const pideCod=!admin&&p.ediciones>=1&&fuente.rol==='auxiliar';
   $('edCodBox').classList.toggle('hidden',!pideCod);
   $('edInfo').textContent=admin?'Como administrador puedes corregir cualquier pedido.':p.ediciones===0?'Tienes una sola edición libre para este pedido.':fuente.rol==='auxiliar'?'Ya usaste la edición libre. Pide al conductor el código de 4 dígitos.':'Ya usaste la edición libre. Solo el administrador puede corregirlo.';
@@ -288,26 +288,41 @@ const facDe=n=>{n=String(n||'').trim();return n?(E&&E.facturas||[]).find(f=>f.nu
 function pintarFacturas(j){const fs=E.facturas||[];
   $('facCnt').textContent=fs.length?`(${fs.length})`:'';
   $('fFac').querySelectorAll('input,button').forEach(el=>el.disabled=j.cerrada);
-  const h=fs.length?fs.slice().reverse().map(f=>`<div class="ped fac${f.usada?' usada':''}"><div><b>Pedido ${esc(f.numero)}</b><div class="s cli-l">${cliTxt(f.negocio,f.encargado,f.direccion,f.telefono)}</div><div class="s">Cargada por ${esc(f.por)} · ${hora(f.creada)}${f.usada?' · Ya registrada':''}</div></div><div class="valor"><span class="v num">${fmt(f.valor)}</span></div>${!f.usada&&!j.cerrada&&j.rol==='conductor'?`<button type="button" data-fq="${esc(f.id)}">Quitar</button>`:'<span></span>'}</div>`).join(''):'<p class="empty">Aún no hay facturas cargadas en esta ruta.</p>';
+  const h=fs.length?fs.slice().reverse().map(f=>`<div class="ped fac${f.usada?' usada':''}"><div><b>Pedido ${esc(f.numero)}</b>${f.codigo?` <span class="mute">· factura ${esc(f.codigo)}</span>`:''}<div class="s cli-l">${cliTxt(f.negocio,f.encargado,f.direccion,f.telefono)}</div>${descTxt(f)}<div class="s">Cargada por ${esc(f.por)} · ${hora(f.creada)}${f.usada?' · Ya registrada':''}</div></div><div class="valor"><span class="v num">${fmt(f.valor)}</span></div>${!f.usada&&!j.cerrada&&j.rol==='conductor'?`<button type="button" data-fq="${esc(f.id)}">Quitar</button>`:'<span></span>'}</div>`).join(''):'<p class="empty">Aún no hay facturas cargadas en esta ruta.</p>';
   if(facHtml!==h){facHtml=h;$('facLista').innerHTML=h}}
 /* Al escribir el número del pedido: si tiene factura, el valor sale de ella y no se piden los datos del cliente. */
 let facAuto=false;
 function verFactura(){const f=tipo.get()==='pedido'?facDe($('pNum').value):null;
-  $('pFac').classList.toggle('hidden',!f);$('pCli').classList.toggle('hidden',!!f);$('pVal').readOnly=!!f;
+  $('pFac').classList.toggle('hidden',!f);$('pVal').readOnly=!!f;
   if(f){$('pVal').value=Number(f.valor).toLocaleString('es-CO');
-    $('pFac').innerHTML=`<b>Factura cargada</b>${cliTxt(f.negocio,f.encargado,f.direccion,f.telefono)?'<br>'+cliTxt(f.negocio,f.encargado,f.direccion,f.telefono):''}<br>Total a pagar <b class="num">${fmt(f.valor)}</b>${red50(f.valor)!==Number(f.valor)?` · en efectivo se cobra <b class="num">${fmt(red50(f.valor))}</b>`:''}${f.usada?'<br>Este pedido ya está registrado.':''}`}
+    $('pFac').innerHTML=`<b>Factura cargada${f.codigo?' '+esc(f.codigo):''}</b>${descTxt(f)}${cliTxt(f.negocio,f.encargado,f.direccion,f.telefono)?'<br>'+cliTxt(f.negocio,f.encargado,f.direccion,f.telefono):''}<br>Total a pagar <b class="num">${fmt(f.valor)}</b>${red50(f.valor)!==Number(f.valor)?` · en efectivo se cobra <b class="num">${fmt(red50(f.valor))}</b>`:''}${f.usada?'<br>Este pedido ya está registrado.':''}`}
   else if(facAuto)$('pVal').value='';
   facAuto=!!f}
 $('pNum').addEventListener('input',()=>{verFactura();pMixR()});
+/* Descuentos de la factura (30-12-2026): opcionales; cada uno con el producto y el valor a descontar. */
+const descTxt=f=>(f.descuentos||[]).length?`<div class="s">Factura ${fmt(f.valor_bruto)} · descuentos: ${f.descuentos.map(d=>`${esc(d.producto)} ${fmt(d.valor)}`).join(' · ')}</div>`:'';
+const leerDesc=()=>[...$('fDescLista').querySelectorAll('.desc-f')].map(r=>({producto:r.querySelector('.dP').value.trim(),valor:num(r.querySelector('.dV').value)})).filter(d=>d.producto||d.valor);
+function facTotal(){const v=num($('fVal').value),t=v-leerDesc().reduce((s,d)=>s+d.valor,0);
+  $('fTot').querySelector('b').textContent=fmt(Math.max(0,t));$('fTot').classList.toggle('falta',v>0&&t<=0);return t}
+let nDesc=0;
+function filaDesc(){if($('fDescLista').children.length>=20){$('eFac').textContent='Una factura admite hasta 20 descuentos.';return}
+  const i=++nDesc,r=document.createElement('div');r.className='desc-f';
+  r.innerHTML=`<div><label for="dP${i}">Producto</label><input id="dP${i}" class="dP" maxlength="80" placeholder="Ejemplo: Yogur roto"></div><div><label for="dV${i}">Valor a descontar ($)</label><input id="dV${i}" class="dV num" inputmode="numeric"></div><button type="button" class="dQ" aria-label="Quitar este descuento">Quitar</button>`;
+  money(r.querySelector('.dV'));$('fDescLista').append(r);r.querySelector('.dP').focus()}
+$('fDescMas').onclick=filaDesc;
+$('fDescLista').addEventListener('input',facTotal);
+$('fDescLista').addEventListener('click',e=>{const q=e.target.closest('.dQ');if(!q)return;q.closest('.desc-f').remove();facTotal();$('fDescMas').focus()});
 $('fFac').addEventListener('submit',async e=>{e.preventDefault();$('eFac').textContent='';
-  const n=$('fNum').value.trim(),v=num($('fVal').value);
-  if(!n||!v){$('eFac').textContent='Escribe el número de pedido y el valor total de la factura.';return}
-  if(facDe(n)){$('eFac').textContent=`La factura ${n} ya está cargada; se deja la primera.`;return}
-  const cl=leerCli('fNeg','fEnc','fDir','fTel'),ec=errCli(cl);if(ec){$('eFac').textContent=ec;return}
+  const n=$('fNum').value.trim(),c=$('fCod').value.trim().toUpperCase(),v=num($('fVal').value),ds=leerDesc();
+  if(!n||!c||!v){$('eFac').textContent='Escribe el número de pedido, el código y el valor total de la factura.';return}
+  if(facDe(n)){$('eFac').textContent=`La factura del pedido ${n} ya está cargada; se deja la primera.`;return}
+  if((E.facturas||[]).some(f=>f.codigo&&f.codigo.toUpperCase()===c.toUpperCase())){$('eFac').textContent=`El código de factura ${c} ya está cargado; se deja la primera.`;return}
+  if(ds.some(d=>!d.producto||!d.valor)){$('eFac').textContent='Cada descuento necesita el producto y el valor a descontar. Quita los que no uses.';return}
+  const t=facTotal();if(t<=0){$('eFac').textContent='Los descuentos no pueden ser iguales o mayores que el valor de la factura.';return}
   const b=$('fFac').querySelector('[type=submit]');b.disabled=true;
-  try{E=await rpc('agregar_factura',{p_token:token,p_numero:n,p_valor:v,p_cliente:cl});['fNum','fVal','fNeg','fEnc','fDir','fTel'].forEach(i=>$(i).value='');
-    pintar();$('eFac').textContent=`Factura ${n} cargada: ${fmt(v)}.`;$('fNum').focus()}catch(x){$('eFac').textContent=x.message}finally{b.disabled=false}});
-money($('fVal'));
+  try{E=await rpc('agregar_factura',{p_token:token,p_numero:n,p_codigo:c,p_valor:v,p_descuentos:ds});['fNum','fCod','fVal'].forEach(i=>$(i).value='');$('fDescLista').innerHTML='';facTotal();
+    pintar();$('eFac').textContent=`Factura ${c} del pedido ${n} cargada: total a pagar ${fmt(t)}${ds.length?` (con ${ds.length} ${ds.length===1?'descuento':'descuentos'})`:''}.`;$('fNum').focus()}catch(x){$('eFac').textContent=x.message}finally{b.disabled=false}});
+money($('fVal'));$('fVal').addEventListener('input',facTotal);
 /* Quitar una factura sin usar: se toca dos veces para confirmar. */
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-fq]');if(!b)return;
   if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='¿Quitar?';setTimeout(()=>{b.classList.remove('sure');b.textContent='Quitar'},4000);return}

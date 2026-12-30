@@ -10,7 +10,7 @@
 <link rel="icon" href="data:,">
 <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/app.css?v=19">
+<link rel="stylesheet" href="assets/css/app.css?v=20">
 </head>
 <body>
 <main>
@@ -69,16 +69,20 @@
   <div id="aviso"></div>
   <details class="card fac" id="facDet">
     <summary><h2 class="m0">Facturas de la ruta <span class="mute" id="facCnt"></span></h2></summary>
-    <p class="mute fs14">Las facturas que cargues también las ve tu compañero de ruta. Si un número ya está cargado, se deja la primera. Después, al registrar el pedido, basta con escribir el número.</p>
+    <p class="mute fs14">Las facturas que cargues también las ve tu compañero de ruta. Si un número de pedido o un código ya está cargado, se deja la primera. Después, al registrar el pedido, basta con escribir el número.</p>
     <form id="fFac" autocomplete="off">
       <div class="row f">
-        <div><label for="fNum"># de pedido</label><input id="fNum" inputmode="numeric" maxlength="30"></div>
-        <div><label for="fVal">Valor total a pagar ($)</label><input id="fVal" class="num" inputmode="numeric"></div>
+        <div><label for="fNum"># de pedido</label><input id="fNum" inputmode="numeric" maxlength="30" required></div>
+        <div><label for="fCod">Código de la factura</label><input id="fCod" maxlength="40" autocapitalize="characters" required></div>
       </div>
-      <div class="f"><label for="fNeg">Nombre del negocio</label><input id="fNeg" maxlength="80"></div>
-      <div class="f"><label for="fEnc">Dueño o encargado</label><input id="fEnc" maxlength="80"></div>
-      <div class="f"><label for="fDir">Dirección</label><input id="fDir" maxlength="160"></div>
-      <div class="f"><label for="fTel">Celular o teléfono</label><input id="fTel" inputmode="tel" maxlength="10"></div>
+      <div class="f"><label for="fVal">Valor total de la factura ($)</label><input id="fVal" class="num" inputmode="numeric" required></div>
+      <fieldset class="desc" id="fDesc">
+        <legend>Descuentos <span class="mute">(opcional)</span></legend>
+        <p class="mute fs14 m0">Si un producto llegó roto o el cliente no lo pidió, agrégalo con el valor a descontar.</p>
+        <div id="fDescLista"></div>
+        <button type="button" id="fDescMas" class="ancho">Agregar descuento</button>
+      </fieldset>
+      <p class="tot-fac" id="fTot" aria-live="polite">Total a pagar: <b class="num tinta">$0</b></p>
       <button class="pri ancho" type="submit">Cargar factura</button>
       <p class="err" id="eFac" role="status"></p>
     </form>
@@ -101,7 +105,7 @@
         </div>
         <p class="mute tot-esp">Total: <b class="num tinta" id="eTot">$0</b></p>
       </div>
-      <fieldset class="cli" id="pCli">
+      <fieldset class="cli hidden" id="pCli">
         <legend>Cliente <span class="mute">(opcional)</span></legend>
         <div class="f"><label for="cNeg">Nombre del negocio</label><input id="cNeg" maxlength="80" autocomplete="off"></div>
         <div class="f"><label for="cNom">Dueño o encargado</label><input id="cNom" maxlength="80" autocomplete="off"></div>
@@ -174,8 +178,8 @@
       <div class="f"><label for="edCant">Cantidad</label><input id="edCant" class="num" inputmode="numeric"></div>
     </div>
     <div class="f"><label for="edVal" id="edValL">Valor ($)</label><input id="edVal" class="num" inputmode="numeric"></div>
-    <p class="fac-info hidden" id="edFac">Este pedido tiene factura: el valor y los datos del cliente salen de ella y no se cambian.</p>
-    <fieldset class="cli" id="edCli">
+    <p class="fac-info hidden" id="edFac">Este pedido tiene factura: el valor sale de ella y no se cambia.</p>
+    <fieldset class="cli hidden" id="edCli">
       <legend>Cliente <span class="mute">(opcional)</span></legend>
       <div class="f"><label for="edCNeg">Nombre del negocio</label><input id="edCNeg" maxlength="80" autocomplete="off"></div>
       <div class="f"><label for="edCNom">Dueño o encargado</label><input id="edCNom" maxlength="80" autocomplete="off"></div>
@@ -227,6 +231,6 @@
 </dialog>
 </main>
 
-<script src="assets/js/app.js?v=18"></script>
+<script src="assets/js/app.js?v=19"></script>
 </body>
 </html>

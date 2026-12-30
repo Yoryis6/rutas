@@ -229,12 +229,24 @@ select pg_temp.debe_fallar('Un teléfono de cliente con pocos dígitos NO se ace
 select pg_temp.debe_fallar('El visitante NO llama la función interna que limpia los datos del cliente',
   'select public._cliente(''{}''::jsonb)');
 -- Facturas de la ruta (migración facturas_de_la_ruta, 21-12-2026).
-select pg_temp.con_permiso('El conductor A carga una factura de su ruta',
-  'select public.agregar_factura((select token from tk where quien = ''A''), ''PRUEBA-F1'', 85642, ''{"negocio":"Tienda Prueba","nombre":"Encargado Prueba"}'')');
-select pg_temp.debe_fallar('Una factura repetida NO se carga (se deja la primera)',
-  'select public.agregar_factura((select token from tk where quien = ''A''), ''PRUEBA-F1'', 1000)');
+-- Desde la migración factura_codigo_y_descuentos (30-12-2026): número, código y valor total de la factura,
+-- con descuentos opcionales (producto y valor). Se cobra el total menos los descuentos: 86.642 − 1.000 = 85.642.
+select pg_temp.con_permiso('El conductor A carga una factura de su ruta con código y un descuento',
+  'select public.agregar_factura((select token from tk where quien = ''A''), ''PRUEBA-F1'', ''PRUEBA-COD1'', 86642, ''[{"producto":"Producto roto prueba","valor":1000}]'')');
+select pg_temp.debe_fallar('Una factura con el número de pedido repetido NO se carga (se deja la primera)',
+  'select public.agregar_factura((select token from tk where quien = ''A''), ''PRUEBA-F1'', ''PRUEBA-COD9'', 1000)');
+select pg_temp.debe_fallar('Una factura con el código repetido NO se carga, aunque cambien las mayúsculas',
+  'select public.agregar_factura((select token from tk where quien = ''A''), ''PRUEBA-F5'', ''prueba-cod1'', 1000)');
+select pg_temp.debe_fallar('Una factura sin código NO se carga',
+  'select public.agregar_factura((select token from tk where quien = ''A''), ''PRUEBA-F6'', '''', 1000)');
+select pg_temp.debe_fallar('Los descuentos NO pueden igualar o pasar el valor de la factura',
+  'select public.agregar_factura((select token from tk where quien = ''A''), ''PRUEBA-F7'', ''PRUEBA-COD7'', 1000, ''[{"producto":"Todo roto","valor":1000}]'')');
+select pg_temp.debe_fallar('Un descuento sin producto NO se acepta',
+  'select public.agregar_factura((select token from tk where quien = ''A''), ''PRUEBA-F8'', ''PRUEBA-COD8'', 1000, ''[{"producto":"","valor":10}]'')');
+select pg_temp.debe_fallar('Un descuento con valor negativo NO se acepta',
+  'select public.agregar_factura((select token from tk where quien = ''A''), ''PRUEBA-F8'', ''PRUEBA-COD8'', 1000, ''[{"producto":"Prueba","valor":-10}]'')');
 select pg_temp.debe_fallar('El conductor B (sin jornada en esa ruta) NO carga facturas',
-  'select public.agregar_factura((select token from tk where quien = ''B''), ''PRUEBA-F2'', 1000)');
+  'select public.agregar_factura((select token from tk where quien = ''B''), ''PRUEBA-F2'', ''PRUEBA-COD2'', 1000)');
 select pg_temp.con_permiso('El conductor A registra el pedido solo con el número de la factura',
   'select public.agregar_pedido((select token from tk where quien = ''A''), ''PRUEBA-F1'', 1, ''Efectivo'')');
 select pg_temp.debe_fallar('El mismo número de pedido NO se registra dos veces en la ruta',
@@ -248,7 +260,7 @@ insert into r (prueba, resultado, detalle)
 select 'El auxiliar sin confirmar NO ve las facturas ni los datos de los clientes',
   case when jsonb_array_length(public.estado((select token from tk where quien = 'C'))->'facturas') = 0 then 'OK' else 'FALLA' end, '';
 select pg_temp.debe_fallar('El auxiliar sin confirmar NO carga facturas',
-  'select public.agregar_factura((select token from tk where quien = ''C''), ''PRUEBA-F3'', 1000)');
+  'select public.agregar_factura((select token from tk where quien = ''C''), ''PRUEBA-F3'', ''PRUEBA-COD3'', 1000)');
 select pg_temp.debe_fallar('El auxiliar sin confirmar NO registra un pedido que tiene factura',
   'select public.agregar_pedido((select token from tk where quien = ''C''), ''PRUEBA-F1'', 1, ''Efectivo'')');
 select pg_temp.debe_fallar('El auxiliar NO se confirma a sí mismo',
@@ -283,7 +295,7 @@ insert into r (prueba, resultado, detalle)
 select 'El conductor A sí ve su jornada',
   case when public.ver_jornada((select token from tk where quien = 'A'), (select jornada from ids)) ? 'pedidos' then 'OK' else 'FALLA' end, '';
 insert into r (prueba, resultado, detalle)
-select 'El pedido toma el valor de la factura, no el que manda la página',
+select 'El pedido toma el valor de la factura con sus descuentos, no el que manda la página',
   case when (select (p->>'valor')::bigint from jsonb_array_elements(public.estado((select token from tk where quien = 'A'))->'jornada'->'pedidos') p
     where p->>'numero' = 'PRUEBA-F1') = 85642 then 'OK' else 'FALLA' end, '';
 -- Reabrir la jornada con autorización del conductor (el conductor con su PIN).

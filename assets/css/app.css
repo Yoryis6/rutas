@@ -193,3 +193,17 @@ details.fac[open]>summary{margin-bottom:8px}
 .cabeza + #lista{margin-top:12px}
 /* El número de un producto especial no se puede cambiar en la ventana: se ve atenuado. */
 #nvNum:read-only{background:var(--bg);color:var(--mute)}
+
+/* 30-12-2026: descuentos de la factura (producto roto o no pedido). Mismo bloque sin borde que
+   «Cliente», para que se vea como parte del formulario. */
+fieldset.desc{border:0;border-top:1px solid var(--line);margin:4px 0 12px;padding:12px 0 0;min-width:0}
+fieldset.desc legend{padding:0 8px 0 0;font-size:15px;font-weight:600;color:var(--ink)}
+fieldset.desc legend .mute{font-weight:400;font-size:14px}
+fieldset.desc>p{margin-bottom:10px}
+/* Cada descuento en una fila: producto, valor y «Quitar»; en celular angosto el botón baja a su propia línea. */
+.desc-f{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:8px;align-items:end;margin-bottom:10px}
+@media(max-width:420px){.desc-f{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.desc-f .dQ{grid-column:1/-1}}
+/* Total a pagar de la factura: grande y claro antes del botón de cargar; en rojo si los descuentos no dejan nada. */
+.tot-fac{font-size:17px;margin:4px 0 12px}
+.tot-fac b{font-size:20px}
+.tot-fac.falta b{color:var(--red)}
