@@ -39,13 +39,19 @@ const ver=id=>{for(const v of['vAuth','vBar','vIni','vMain','vHist'])$(v).classL
   if(!id.includes('vMain')){$('bCerrar').classList.add('hidden');$('bReab').classList.add('hidden')}};
 const seg=(id,cb)=>{const bs=[...$(id).querySelectorAll('button')];const set=v=>bs.forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));bs.forEach(b=>b.addEventListener('click',()=>{set(b.dataset.v);cb&&cb(b.dataset.v)}));return{get:()=>bs.find(b=>b.getAttribute('aria-pressed')==='true').dataset.v,set}};
 const money=el=>el.addEventListener('input',()=>{const n=num(el.value);el.value=n?n.toLocaleString('es-CO'):''});
+/* Los productos se anotan por su ítem (número), no por nombre (30-12-2026); los anotados antes con nombre se muestran igual. */
+const itm=v=>/^\d+$/.test(String(v??''))?'ítem '+v:esc(v);
 const digits=el=>el.addEventListener('input',()=>{el.value=el.value.replace(/\D/g,'')});
 
 /* ===== ingreso y registro ===== */
 const rol=seg('rRol');
 const tab=reg=>{$('tIng').setAttribute('aria-selected',!reg);$('tReg').setAttribute('aria-selected',reg);$('fIng').classList.toggle('hidden',reg);$('fReg').classList.toggle('hidden',!reg)};
 $('tIng').onclick=()=>tab(false);$('tReg').onclick=()=>tab(true);
-['iCed','iPin','rCed','rCel','rPin','rPin2','pNum','cTel','edCTel','fNum','raCod','jRuta','fCod','nvNum','edNum'].forEach(i=>digits($(i)));
+['iCed','iPin','rCed','rCel','rPin','rPin2','pNum','cTel','edCTel','fNum','raCod','jRuta','fCod','nvNum','edNum','dlProd','dlNuevo','nvProd','nvNuevo'].forEach(i=>digits($(i)));
+/* Al completar una casilla de largo fijo pasa sola a la siguiente (30-12-2026): # de pedido (2 dígitos) →
+   código de la factura (6) → valor; en el registro, celular (10) → PIN (4) → repetir PIN. */
+const saltar=(de,a)=>$(de).addEventListener('input',()=>{const el=$(de);if(el.value.length>=el.maxLength)$(a).focus()});
+saltar('fNum','fCod');saltar('fCod','fVal');saltar('rCel','rPin');saltar('rPin','rPin2');
 /* Datos del cliente (opcionales). El servidor los vuelve a limpiar y validar. */
 const leerCli=(g,n,d,t)=>({negocio:$(g).value.trim(),nombre:$(n).value.trim(),direccion:$(d).value.trim(),telefono:$(t).value.replace(/\D/g,'')});
 const errCli=c=>c.telefono&&(c.telefono.length<7||c.telefono.length>10)?'El teléfono del cliente debe tener entre 7 y 10 dígitos.':'';
@@ -144,7 +150,7 @@ function listaPedidos(ps,editable,rolJ,admin){
     const cli=cliTxt(p.cliente_negocio,p.cliente_nombre,p.cliente_direccion,p.cliente_telefono);
     const det=(p.tipo==='especial'?` · ${p.cantidad} × ${fmt(p.valor_unitario)}`:'')+(p.metodo==='Mixto'?' · '+Object.entries(pagosDe(p)).map(([k,v])=>`${esc(k)} ${fmt(v)}`).join(' + '):'');
     // devoluciones (bajan el cobro) y cambios (solo control), con «Quitar» mientras la jornada está abierta
-    const nov=(p.novedades||[]).map(n=>`<div class="s nov">${n.tipo==='devolucion'?`Devolución: ${esc(n.producto)} · <b class="num">−${fmt(n.valor)}</b>`:`Cambio: ${esc(n.producto)} → ${esc(n.producto_nuevo)} · ${fmt(n.valor)}`}${editable&&!p.anulado&&!admin?` <button type="button" class="mini" data-nq="${esc(n.id)}">Quitar</button>`:''}</div>`).join('');
+    const nov=(p.novedades||[]).map(n=>`<div class="s nov">${n.tipo==='devolucion'?`Devolución: ${itm(n.producto)} · <b class="num">−${fmt(n.valor)}</b>`:`Cambio: ${itm(n.producto)} → ${itm(n.producto_nuevo)} · ${fmt(n.valor)}`}${editable&&!p.anulado&&!admin?` <button type="button" class="mini" data-nq="${esc(n.id)}">Quitar</button>`:''}</div>`).join('');
     const bnv=editable&&!p.anulado&&!admin?`<button type="button" class="mini" data-nv="${esc(p.id)}">Devolución o cambio</button>`:'';
     const dev=Number(p.devuelto||0)?`<small class="mute num">de ${fmt(p.valor)}</small>`:'';
     return `<div class="ped ${p.anulado?'anul':''}"><div><b>${tit}</b>${cli?`<div class="s cli-l">${cli}</div>`:''}<div class="s">${hora(p.creado)}${det}${nota?' · '+nota:''}</div>${nov}${bnv}</div><div class="valor"><span class="v num">${fmt(neto(p))}</span>${dev}<span class="tag ${esc(p.metodo)}">${esc(p.metodo)}</span></div>${btn}</div>`}).join('');
@@ -295,7 +301,7 @@ function verFactura(){const f=tipo.get()==='pedido'?facDe($('pNum').value):null;
   facAuto=!!f}
 $('pNum').addEventListener('input',()=>{verFactura();pMixR()});
 /* Descuentos de la factura (30-12-2026): opcionales; cada uno con el producto y el valor a descontar. */
-const descTxt=f=>(f.descuentos||[]).length?`<div class="s">Factura ${fmt(f.valor_bruto)} · descuentos: ${f.descuentos.map(d=>`${esc(d.producto)} ${fmt(d.valor)}`).join(' · ')}</div>`:'';
+const descTxt=f=>(f.descuentos||[]).length?`<div class="s">Factura ${fmt(f.valor_bruto)} · descuentos: ${f.descuentos.map(d=>`${itm(d.producto)} ${fmt(d.valor)}`).join(' · ')}</div>`:'';
 /* Dos botones (30-12-2026): «Registrar nuevo pedido» abre el formulario de la factura (número, código y valor)
    y «Registrar pedido especial» el de los productos sin número, como anchetas. Hasta elegir, no se ve ninguno. */
 function regVer(v){document.querySelectorAll('#regTipo [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
@@ -314,6 +320,8 @@ const msgFac=(t,ok)=>{$('eFac').textContent=t;$('eFac').classList.toggle('bien',
 $('fFac').addEventListener('submit',async e=>{e.preventDefault();msgFac('');
   const n=$('fNum').value.trim(),c=$('fCod').value.trim().toUpperCase(),v=num($('fVal').value);
   if(!n||!c||!v){$('eFac').classList.remove('bien'),$('eFac').textContent='Escribe el número de pedido, el código y el valor total de la factura.';return}
+  if(n.length!==2){msgFac('El número de pedido tiene 2 dígitos.');$('fNum').focus();return}
+  if(c.length!==6){msgFac('El código de la factura tiene 6 dígitos.');$('fCod').focus();return}
   if(facDe(n)){$('eFac').classList.remove('bien'),$('eFac').textContent=`La factura del pedido ${n} ya está cargada; se deja la primera.`;return}
   if((E.facturas||[]).some(f=>f.codigo&&f.codigo.toUpperCase()===c.toUpperCase())){$('eFac').classList.remove('bien'),$('eFac').textContent=`El código de factura ${c} ya está cargado; se deja la primera.`;return}
   const b=$('fFac').querySelector('[type=submit]');b.disabled=true;
@@ -330,8 +338,8 @@ function botonesFac(f,j){if(j.cerrada)return '<span></span>';
 let dlF=null,dlNov=[];
 const dlTipo=seg('dlTipo',()=>dlModo());
 function dlModo(){const dev=dlTipo.get()==='devolucion';$('dlFormTit').textContent=dev?'Descuento':'Cambio';
-  $('dlFormAyuda').textContent=dev?'Producto devuelto, roto o que el cliente no pidió. Se resta del total a cobrar.':'Producto que sale y producto que entra. Queda anotado para control; el total no cambia.';
-  $('dlProdL').textContent=dev?'Producto que se descuenta':'Producto que sale';
+  $('dlFormAyuda').textContent=dev?'Ítem del producto devuelto, roto o que el cliente no pidió. Se resta del total a cobrar.':'Ítem del producto que sale y del que entra. Queda anotado para control; el total no cambia.';
+  $('dlProdL').textContent=dev?'Ítem del producto que se descuenta':'Ítem del producto que sale';
   $('dlNuevoBox').classList.toggle('hidden',dev);$('dlValL').textContent=dev?'Valor a descontar ($)':'Valor del producto ($)'}
 /* «Agregar descuento» y «Agregar cambio» abren el formulario; mientras no se elijan, no se pide nada. */
 function dlFormVer(tipo){const ver=!!tipo;$('dlForm').classList.toggle('hidden',!ver);$('dlAgregar').classList.toggle('hidden',ver);
@@ -343,7 +351,7 @@ const dlDev=()=>dlNov.filter(n=>n.tipo==='devolucion').reduce((t,n)=>t+n.valor,0
 const dlNeto=()=>dlF?Number(dlF.valor)-dlDev():0;
 const dlMixR=()=>{$('dlEfR').textContent=fmt(Math.max(0,dlNeto()-sumO(leerMix('dlMixF'))))};
 function dlPintar(){const n=dlNeto();
-  $('dlNovLista').innerHTML=dlNov.map((x,i)=>`<div class="ped nov-p"><div>${x.tipo==='devolucion'?`Descuento: ${esc(x.producto)} · <b class="num">−${fmt(x.valor)}</b>`:`Cambio: ${esc(x.producto)} → ${esc(x.producto_nuevo)} · ${fmt(x.valor)}`}</div><button type="button" class="mini" data-dq="${i}">Quitar</button></div>`).join('');
+  $('dlNovLista').innerHTML=dlNov.map((x,i)=>`<div class="ped nov-p"><div>${x.tipo==='devolucion'?`Descuento: ${itm(x.producto)} · <b class="num">−${fmt(x.valor)}</b>`:`Cambio: ${itm(x.producto)} → ${itm(x.producto_nuevo)} · ${fmt(x.valor)}`}</div><button type="button" class="mini" data-dq="${i}">Quitar</button></div>`).join('');
   $('dlTot').querySelector('b').textContent=fmt(n);
   $('dlRed').textContent=red50(n)!==n?`En efectivo se cobra ${fmt(red50(n))}.`:'';dlMixR()}
 function dlAbrir(f){dlF=f;dlNov=[];['dlProd','dlNuevo','dlVal'].forEach(i=>$(i).value='');$('dlMixF').querySelectorAll('input').forEach(i=>i.value='');
@@ -354,7 +362,7 @@ function dlAbrir(f){dlF=f;dlNov=[];['dlProd','dlNuevo','dlVal'].forEach(i=>$(i).
 document.addEventListener('click',e=>{const b=e.target.closest('[data-fd]');if(!b||!E)return;const f=(E.facturas||[]).find(x=>x.id===b.dataset.fd);if(f)dlAbrir(f)});
 money($('dlVal'));
 $('dlNovMas').onclick=()=>{$('eDil').textContent='';const dev=dlTipo.get()==='devolucion',pr=$('dlProd').value.trim(),nu=$('dlNuevo').value.trim(),v=num($('dlVal').value);
-  const er=!pr?'Escribe el nombre del producto.':!dev&&!nu?'Escribe el producto que se entrega a cambio.':!v?'Escribe el valor.':dev&&v>=dlNeto()?'Los descuentos no pueden igualar ni pasar lo que queda por cobrar. Si devolvieron todo, no liquides la factura.':dlNov.length>=20?'Máximo 20 descuentos o cambios por factura.':'';
+  const er=!pr?'Escribe el ítem del producto.':!dev&&!nu?'Escribe el ítem del producto que se entrega a cambio.':!v?'Escribe el valor.':dev&&v>=dlNeto()?'Los descuentos no pueden igualar ni pasar lo que queda por cobrar. Si devolvieron todo, no liquides la factura.':dlNov.length>=20?'Máximo 20 descuentos o cambios por factura.':'';
   if(er){$('eDil').textContent=er;return}
   dlNov.push({tipo:dev?'devolucion':'cambio',producto:pr,producto_nuevo:dev?null:nu,valor:v});
   dlFormVer(null);dlPintar();$('dlMasDesc').focus()};
@@ -389,7 +397,7 @@ document.addEventListener('click',e=>{if(e.target.closest('#avFac'))regVer('fact
 /* ===== devoluciones y cambios (imprevistos en la entrega) ===== */
 let nvP=null;
 const nvTipo=seg('nvTipo',()=>nvModo());
-function nvModo(){const dev=nvTipo.get()==='devolucion';$('nvProdL').textContent=dev?'Producto devuelto':'Producto que sale';
+function nvModo(){const dev=nvTipo.get()==='devolucion';$('nvProdL').textContent=dev?'Ítem del producto devuelto':'Ítem del producto que sale';
   $('nvNuevoBox').classList.toggle('hidden',dev);$('nvValL').textContent=dev?'Valor devuelto ($)':'Valor del producto ($)';nvResumen()}
 function nvResumen(){if(!nvP){$('nvRes').textContent='';return}const v=num($('nvVal').value),n=neto(nvP);
   $('nvRes').textContent=nvTipo.get()==='devolucion'?(v?`A cobrar: ${fmt(n)} → ${fmt(Math.max(0,n-v))}`:`Falta por cobrar: ${fmt(n)}`):'El cambio queda anotado para control; el valor a cobrar no cambia.'}
@@ -410,7 +418,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-nv]');if(!
 $('nvCan').onclick=()=>$('dNov').close();
 $('fNov').addEventListener('submit',async e=>{e.preventDefault();$('eNv').textContent='';
   const dev=nvTipo.get()==='devolucion',pr=$('nvProd').value.trim(),nu=$('nvNuevo').value.trim(),v=num($('nvVal').value);
-  const er=!nvP?'Escribe un número de pedido de tu jornada de hoy.':!pr?'Escribe el nombre del producto.':!dev&&!nu?'Escribe el producto que se entrega a cambio.':!v?'Escribe el valor.':dev&&v>neto(nvP)?`Lo devuelto no puede superar lo que falta por cobrar (${fmt(neto(nvP))}).`:'';
+  const er=!nvP?'Escribe un número de pedido de tu jornada de hoy.':!pr?'Escribe el ítem del producto.':!dev&&!nu?'Escribe el ítem del producto que se entrega a cambio.':!v?'Escribe el valor.':dev&&v>neto(nvP)?`Lo devuelto no puede superar lo que falta por cobrar (${fmt(neto(nvP))}).`:'';
   if(er){$('eNv').textContent=er;return}
   $('nvOk').disabled=true;
   try{E=await rpc('registrar_novedad',{p_token:token,p_pedido:nvP.id,p_tipo:nvTipo.get(),p_producto:pr,p_producto_nuevo:dev?null:nu,p_valor:v});$('dNov').close();pintar()}
@@ -425,7 +433,7 @@ function hojaPedidos(j){return [['Fecha','Hora de registro','Tipo','# Pedido o p
   ...j.pedidos.map(p=>{const es=p.tipo==='especial';return [new Date(p.creado).toLocaleDateString('es-CO',{timeZone:TZ}),hora(p.creado),es?'Producto especial':'Pedido',es?p.descripcion:p.numero,p.cliente_negocio||'',p.cliente_nombre||'',p.cliente_direccion||'',p.cliente_telefono||'',p.cantidad||1,Number(p.valor_unitario||p.valor),Number(p.valor),Number(p.devuelto||0),neto(p),p.metodo,pEf(p),...BILL().map(m=>Number(pagosDe(p)[m]||0)),p.anulado?'Anulado':'Activo',p.ediciones,fechaHora(p.actualizado)]})]}
 function hojaHistorial(j){const mp=o=>o.metodo!=='Mixto'?o.metodo:o.pagos?`Mixto (${Object.entries(o.pagos).map(([k,v])=>k+' '+fmt(v)).join(' + ')})`:`Mixto (Nequi ${fmt(o.pago_nequi)} + efectivo ${fmt(o.pago_efectivo)})`;const f=o=>!o?'':o.tipo==='especial'?`${o.descripcion} × ${o.cantidad} (${fmt(o.valor_unitario)} c/u) · ${fmt(o.valor)} · ${mp(o)}`:`#${o.numero} · ${fmt(o.valor)} · ${mp(o)}`;return [['Fecha y hora','Acción','Antes','Después','Hecho por','Autorizado por'],...j.historial.map(h=>[fechaHora(h.fecha),h.accion,f(h.antes),f(h.despues),h.por,h.autorizado_por||''])]}
 /* Hoja con cada devolución y cambio de la jornada. */
-function hojaNovedades(j){return [['Hora','# Pedido o producto','Tipo','Producto','Producto entregado a cambio','Valor','Registrado por','Estado del pedido'],
+function hojaNovedades(j){return [['Hora','# Pedido o producto','Tipo','Ítem del producto','Ítem entregado a cambio','Valor','Registrado por','Estado del pedido'],
   ...j.pedidos.flatMap(p=>(p.novedades||[]).map(n=>[hora(n.creada),p.tipo==='especial'?p.descripcion:p.numero,n.tipo==='devolucion'?'Devolución':'Cambio',n.producto,n.producto_nuevo||'',Number(n.valor),n.por||'',p.anulado?'Anulado':'Activo']))]}
 function hojaResumen(j){const t=totales(j.pedidos),a=j.arqueo,c=arqTot(a),er=efRed(j.pedidos);
   const r=[['Rutas de Reparto'],[],['Fecha',fechaLarga(j.fecha)],['Nombre',j.usuario.nombre],['Cédula',j.usuario.cedula],['Celular',j.usuario.celular],['Rol',j.rol==='conductor'?'Conductor':'Auxiliar'],['Ruta',j.ruta]];

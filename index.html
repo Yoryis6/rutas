@@ -120,8 +120,8 @@
       <form id="fFac" class="hidden" autocomplete="off">
         <p class="mute fs14">Escribe los datos de la factura. Si un número de pedido o un código ya está cargado en la ruta, se deja la primera. Cuando la entregues, toca <b>Liquidar factura</b> en la lista.</p>
         <div class="row f">
-          <div><label for="fNum"># de pedido</label><input id="fNum" pattern="[0-9]*" inputmode="numeric" maxlength="30" required></div>
-          <div><label for="fCod">Código de la factura</label><input id="fCod" pattern="[0-9]*" inputmode="numeric" maxlength="40" required></div>
+          <div><label for="fNum"># de pedido (2 dígitos)</label><input id="fNum" pattern="[0-9]*" inputmode="numeric" maxlength="2" required></div>
+          <div><label for="fCod">Código de la factura (6 dígitos)</label><input id="fCod" pattern="[0-9]*" inputmode="numeric" maxlength="6" required></div>
         </div>
         <div class="f"><label for="fVal">Valor total de la factura ($)</label><input id="fVal" class="num" inputmode="numeric" required></div>
         <button class="pri ancho grande" type="submit">Registrar pedido</button>
@@ -216,8 +216,8 @@
     <div class="f"><label for="nvNum"># de pedido o factura</label><input id="nvNum" pattern="[0-9]*" maxlength="30" inputmode="numeric" aria-describedby="nvInfo"></div>
     <p class="mute sube fs14" id="nvInfo" role="status"></p>
     <div class="seg" id="nvTipo"><button type="button" data-v="devolucion" aria-pressed="true">Devolución</button><button type="button" data-v="cambio" aria-pressed="false">Cambio</button></div>
-    <div class="f"><label for="nvProd" id="nvProdL">Producto devuelto</label><input id="nvProd" maxlength="80"></div>
-    <div class="f hidden" id="nvNuevoBox"><label for="nvNuevo">Producto que se entrega a cambio</label><input id="nvNuevo" maxlength="80"></div>
+    <div class="f"><label for="nvProd" id="nvProdL">Ítem del producto devuelto</label><input id="nvProd" pattern="[0-9]*" inputmode="numeric" maxlength="20"></div>
+    <div class="f hidden" id="nvNuevoBox"><label for="nvNuevo">Ítem del producto que se entrega a cambio</label><input id="nvNuevo" pattern="[0-9]*" inputmode="numeric" maxlength="20"></div>
     <div class="f"><label for="nvVal" id="nvValL">Valor devuelto ($)</label><input id="nvVal" class="num" inputmode="numeric"></div>
     <p class="mute fs14" id="nvRes" role="status"></p>
     <div class="dos"><button type="button" id="nvCan">Cancelar</button><button class="pri" type="submit" id="nvOk">Guardar</button></div>
@@ -237,8 +237,8 @@
       <div class="hidden" id="dlForm">
         <p class="b6 m0" id="dlFormTit">Descuento</p>
         <p class="mute fs14 mt0" id="dlFormAyuda"></p>
-        <div class="f"><label for="dlProd" id="dlProdL">Producto que se descuenta</label><input id="dlProd" maxlength="80"></div>
-        <div class="f hidden" id="dlNuevoBox"><label for="dlNuevo">Producto que entra</label><input id="dlNuevo" maxlength="80"></div>
+        <div class="f"><label for="dlProd" id="dlProdL">Ítem del producto que se descuenta</label><input id="dlProd" pattern="[0-9]*" inputmode="numeric" maxlength="20"></div>
+        <div class="f hidden" id="dlNuevoBox"><label for="dlNuevo">Ítem del producto que entra</label><input id="dlNuevo" pattern="[0-9]*" inputmode="numeric" maxlength="20"></div>
         <div class="f"><label for="dlVal" id="dlValL">Valor a descontar ($)</label><input id="dlVal" class="num" inputmode="numeric"></div>
         <div class="dos"><button type="button" id="dlFormCan">Cancelar</button><button type="button" class="pri" id="dlNovMas">Agregar</button></div>
       </div>
@@ -280,6 +280,6 @@
 </dialog>
 </main>
 
-<script src="assets/js/app.js?v=30"></script>
+<script src="assets/js/app.js?v=31"></script>
 </body>
 </html>
