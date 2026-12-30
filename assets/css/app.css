@@ -224,3 +224,16 @@ fieldset.desc>p{margin-bottom:10px}
    título, sin el margen de arriba que trae todo párrafo. */
 .mt0{margin-top:0}
 #dlForm{border:1.5px solid var(--line);border-radius:10px;padding:12px;margin-top:10px}
+/* 30-12-2026: pantalla limpia. El menú principal muestra cada apartado como un botón grande (dos por
+   fila en celular) y cada uno se abre en su propia ventana; el total del día queda abajo. */
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.menu-b{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.menu-b>button{min-height:64px;padding:8px 10px;line-height:1.25}
+/* Resumen dentro de cada botón (facturas por liquidar, pedidos, arqueo), en una línea aparte y más pequeño. */
+.menu-b>button small{display:block;font-size:13px;font-weight:500;opacity:.85;margin-top:2px}
+@media(min-width:820px){.menu-b{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tot-tit{font-size:18px;margin:4px 0 10px}
+/* Ventanas de los apartados: más anchas que las de confirmar, con su propio desplazamiento y el título
+   con «Cerrar» siempre visible arriba mientras se baja. */
+dialog.panel{width:min(760px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding-top:0}
+.panel-cab{position:sticky;top:0;background:var(--panel);padding:16px 0 12px;margin-bottom:8px;border-bottom:1px solid var(--line);z-index:1}

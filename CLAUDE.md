@@ -108,7 +108,7 @@ Una vez que yo responda, propone cómo quedaría la **Sección 2** y espera mi c
   3. Agregar pedidos y productos especiales con efectivo, billeteras y pago mixto; los totales cuadran.
   4. Editar y anular pedidos; desde la segunda edición solo el administrador.
   5. Cada uno hace su propio arqueo y cierra su jornada; la reabre con su propio PIN.
-  6. Arqueo de efectivo, «Exportar a Excel» y «Cerrar jornada».
+  6. Arqueo de efectivo (en su ventana), «Exportar a Excel» y «Cerrar jornada»; cada botón del menú abre su ventana y el total del día se ve abajo.
   7. Historial de jornadas con filtros; el administrador alterna entre «Mis jornadas» y «Todas» y puede reabrir una jornada.
   8. Todo se ve bien en celular y en modo claro y oscuro, sin errores de CSP en la consola.
   9. Cargar facturas (conductor y auxiliar, cada uno quita solo las suyas) con número, código y valor, con y sin descuentos (el total a pagar baja), rechazo del número y del código repetidos, liquidar una factura (con y sin descuentos o cambios, efectivo, billetera y mixto) y que pase a «Ya liquidada» con su botón «Devolución o cambio», arqueo con el efectivo redondeado, ventana de cierre y reabrir con el PIN propio.
@@ -132,6 +132,7 @@ Una vez que yo responda, propone cómo quedaría la **Sección 2** y espera mi c
   - 23-12-2026: la pausa general de ingreso no tiene tope total: quien ya entró con su cuenta desde esa conexión en los últimos 7 días sigue entrando aunque haya un ataque grande.
   - 30-12-2026: la factura del cliente se carga solo con número de pedido, código de la factura (obligatorio) y valor total; descuentos opcionales (varios: producto y valor) por productos rotos o no pedidos, con el total a pagar a la vista; se quitan del todo los datos del cliente de la factura y del pedido.
   - 30-12-2026: primero se ingresa la factura y luego se diligencia en una sola ventana por factura (devoluciones o cambios opcionales y método de pago); «Registrar pedido» queda solo para productos especiales.
+  - 30-12-2026: **pantalla limpia**: la pantalla principal muestra solo un menú de botones (Registrar nuevo pedido, Registrar pedido especial, Facturas de la ruta, Mis pedidos, Arqueo de efectivo, Exportar a Excel, Cerrar jornada) y debajo el **total del día**; cada apartado se abre en su propia ventana y se cierra con «Cerrar».
   - 30-12-2026: el bloque «Registrar» tiene dos botones: **Registrar nuevo pedido** (abre el formulario de la factura: número, código y valor) y **Registrar pedido especial** (anchetas); hasta elegir uno no se ve ningún formulario. La lista «Facturas de la ruta» va debajo con su botón «Liquidar factura».
   - 30-12-2026: el botón se llama **Liquidar factura**; cargar factura queda solo con número, código y valor total; en la ventana de liquidar, descuento y cambio son opcionales y se abren con su botón; el descuento baja el total y el cambio no lo cambia.
   - 30-12-2026: **sesiones independientes**: se anula todo lo que ligaba al auxiliar con el conductor (enlace, confirmación, código, seguimiento en vivo); cada uno hace su ruta y su arqueo; si coinciden en la ruta, los dos ven el total de toda la ruta; facturas de la ruta compartidas; segunda edición solo el administrador; reabrir con el PIN propio. Reemplaza las decisiones del 21-12-2026 sobre el auxiliar confirmado y la reapertura con el código del conductor.
