@@ -237,3 +237,6 @@ fieldset.desc>p{margin-bottom:10px}
    con «Cerrar» siempre visible arriba mientras se baja. */
 dialog.panel{width:min(760px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding-top:0}
 .panel-cab{position:sticky;top:0;background:var(--panel);padding:16px 0 12px;margin-bottom:8px;border-bottom:1px solid var(--line);z-index:1}
+/* 30-12-2026: Historial, Administración, Exportar y Salir van al final de la pantalla (antes arriba),
+   separados del contenido por una línea y repartidos en botones del mismo ancho. */
+.pie{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:20px 0 8px;padding-top:16px;border-top:1px solid var(--line)}

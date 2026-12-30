@@ -33,7 +33,9 @@ async function rpc(fn,args={}){
   if(d&&d.error)throw new Error(d.error);
   return d;
 }
-const ver=id=>{for(const v of['vAuth','vBar','vIni','vMain','vHist'])$(v).classList.toggle('hidden',!id.includes(v))};
+const ver=id=>{for(const v of['vAuth','vBar','vIni','vMain','vHist'])$(v).classList.toggle('hidden',!id.includes(v));
+  // botones del final (30-12-2026): Historial, Administración, Exportar y Salir van abajo; «Exportar» solo con la jornada a la vista
+  $('vPie').classList.toggle('hidden',!id.includes('vBar'));$('bExcel').classList.toggle('hidden',!id.includes('vMain'))};
 const seg=(id,cb)=>{const bs=[...$(id).querySelectorAll('button')];const set=v=>bs.forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));bs.forEach(b=>b.addEventListener('click',()=>{set(b.dataset.v);cb&&cb(b.dataset.v)}));return{get:()=>bs.find(b=>b.getAttribute('aria-pressed')==='true').dataset.v,set}};
 const money=el=>el.addEventListener('input',()=>{const n=num(el.value);el.value=n?n.toLocaleString('es-CO'):''});
 const digits=el=>el.addEventListener('input',()=>{el.value=el.value.replace(/\D/g,'')});
