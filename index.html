@@ -10,7 +10,7 @@
 <link rel="icon" href="data:,">
 <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/app.css?v=29">
+<link rel="stylesheet" href="assets/css/app.css?v=30">
 </head>
 <body>
 <main>
@@ -171,6 +171,11 @@
   <button type="button" id="bNov" class="hidden ancho">Devolución o cambio</button>
   <div id="lista"></div>
 </dialog>
+<dialog id="dVer" class="panel" aria-labelledby="vpTit">
+  <div class="cabeza panel-cab"><h2 class="m0" id="vpTit">Pedido</h2><button type="button" data-cierra>Cerrar</button></div>
+  <div id="vpCuerpo"></div>
+  <button type="button" id="vpEd" class="ancho mt8 hidden">Editar</button>
+</dialog>
 <dialog id="dArq" class="panel" aria-labelledby="dArqTit">
   <div class="cabeza panel-cab"><h2 class="m0" id="dArqTit">Arqueo de efectivo</h2><button type="button" data-cierra>Cerrar</button></div>
     <div class="den mute fs13"><div>Billete</div><div class="tc">Cantidad</div><div class="te">Total</div></div>
@@ -280,6 +285,6 @@
 </dialog>
 </main>
 
-<script src="assets/js/app.js?v=31"></script>
+<script src="assets/js/app.js?v=32"></script>
 </body>
 </html>

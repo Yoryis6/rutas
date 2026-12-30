@@ -255,3 +255,12 @@ dialog.qr-full::backdrop{background:#000}
 dialog.qr-full img{display:block;width:auto;height:auto;max-width:100%;max-height:calc(100dvh - 100px);object-fit:contain}
 dialog.qr-full button{width:min(440px,100%);min-height:56px;font-size:17px;flex:none}
 #dlVerQr{width:100%;margin-top:12px}
+
+/* Ver pedido completo (30-12-2026): cada pedido de la lista tiene «Ver» (y «Editar» si se puede) uno sobre otro,
+   la fila entera también abre el detalle, y la ventana muestra cada dato en una fila con su nombre. */
+.ped[data-vfila]{cursor:pointer}
+.ped .acc{display:flex;flex-direction:column;gap:6px}
+.vp-f{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+.vp-f>b{text-align:right;overflow-wrap:anywhere}
+.vp-t{font-size:15px;margin:14px 0 4px}
+.vp-tot{display:flex;justify-content:space-between;align-items:baseline;margin-top:10px;padding-top:10px;border-top:2px solid var(--ink);font-size:18px}

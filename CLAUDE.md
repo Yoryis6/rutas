@@ -107,7 +107,7 @@ Una vez que yo responda, propone cómo quedaría la **Sección 2** y espera mi c
   1. Registrarse como conductor o auxiliar, ingresar con cédula + PIN y salir.
   2. Iniciar la jornada (ruta y, si es conductor, placa); conductor y auxiliar de la misma ruta quedan independientes y los dos ven el total de la ruta.
   3. Agregar pedidos y productos especiales con efectivo, billeteras y pago mixto; los totales cuadran.
-  4. Editar y anular pedidos; desde la segunda edición solo el administrador.
+  4. Editar y anular pedidos; desde la segunda edición solo el administrador. «Ver» un pedido (botón o tocando la fila) muestra todo su detalle sin editar.
   5. Cada uno hace su propio arqueo y cierra su jornada; la reabre con su propio PIN.
   6. Arqueo de efectivo (en su ventana), «Exportar a Excel» y «Cerrar jornada»; cada botón del menú abre su ventana y el total del día se ve abajo.
   7. Historial de jornadas con filtros; el administrador alterna entre «Mis jornadas» y «Todas» y puede reabrir una jornada.
@@ -143,6 +143,7 @@ Una vez que yo responda, propone cómo quedaría la **Sección 2** y espera mi c
   - 30-12-2026: toda casilla de números (cédula, PIN, celular, ruta, número de pedido, código de la factura, valores, cantidades, billetes y monedas) abre el **teclado numérico** (`inputmode="numeric"`, y `pattern="[0-9]*"` en las de solo dígitos para que el iPhone lo respete también en el PIN) y no acepta letras. El código de la factura pasa a ser solo de números (las facturas reales lo tenían así). Solo llevan teclado de letras el nombre, la placa, los productos y el filtro del historial.
   - 30-12-2026: al cargar la factura, el **# de pedido tiene 2 dígitos** y el **código de la factura 6 dígitos** (se valida en el navegador con aviso en español); al completar cada casilla de largo fijo se **pasa sola a la siguiente** (pedido → código → valor; en el registro, celular → PIN → repetir PIN).
   - 30-12-2026: los productos de descuentos, devoluciones y cambios se anotan por su **ítem** (número), no por nombre; los anotados antes con nombre se muestran igual. El pedido especial sigue con su descripción (por confirmar con el usuario).
+  - 30-12-2026: en «Mis pedidos» (y en el detalle del historial) cada pedido tiene **Ver**, y tocar la fila también lo abre: una ventana solo de consulta con estado, fecha y hora, ediciones, # de pedido y código, valor de la factura, descuentos, devoluciones, cambios, pago y total cobrado; desde ahí «Editar» lleva al editor si se puede.
   - 21-12-2026: GPS equilibrado entre precisión y batería (envío por movimiento y con un tiempo mínimo entre envíos, no fijo cada pocos segundos).
 
 ---

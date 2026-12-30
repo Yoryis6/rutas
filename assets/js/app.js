@@ -141,11 +141,14 @@ const desgl=T=>{const l=Object.entries(T.por).filter(([k,v])=>k!=='Efectivo'&&v>
 const pl=n=>n+(n===1?' pedido':' pedidos');
 const arqTot=a=>a?DEN.reduce((s,d)=>s+(num(a.cantidades?.[d])*d),0)+Number(a.monedas||0):0;
 const arqTxt=j=>j.arqueo?`<p class="mute fs14">Arqueo contado: <b class="num">${fmt(arqTot(j.arqueo))}</b> · actualizado ${hora(j.arqueo.actualizado)}</p>`:'';
+const VP={};
 function listaPedidos(ps,editable,rolJ,admin){
   if(!ps||!ps.length)return '<p class="empty">Sin pedidos todavía.</p>';
   return ps.slice().reverse().map(p=>{
     const nota=p.anulado?'Anulado':p.ediciones?`Editado ${p.ediciones} ${p.ediciones===1?'vez':'veces'}`:'';
-    const btn=(editable&&!p.anulado)||admin?`<button type="button" data-ed="${esc(p.id)}">${!admin&&p.ediciones>=1?'Editar (admin)':'Editar'}</button>`:'<span></span>';
+    VP[p.id]={p,editable,admin};
+    const ed=(editable&&!p.anulado)||admin?`<button type="button" data-ed="${esc(p.id)}">${!admin&&p.ediciones>=1?'Editar (admin)':'Editar'}</button>`:'';
+    const btn=`<span class="acc"><button type="button" class="pri" data-vp="${esc(p.id)}">Ver</button>${ed}</span>`;
     const tit=p.tipo==='especial'?`${esc(p.descripcion)} × ${p.cantidad}`:`Pedido ${esc(p.numero)}`;
     const cli=cliTxt(p.cliente_negocio,p.cliente_nombre,p.cliente_direccion,p.cliente_telefono);
     const det=(p.tipo==='especial'?` · ${p.cantidad} × ${fmt(p.valor_unitario)}`:'')+(p.metodo==='Mixto'?' · '+Object.entries(pagosDe(p)).map(([k,v])=>`${esc(k)} ${fmt(v)}`).join(' + '):'');
@@ -153,8 +156,40 @@ function listaPedidos(ps,editable,rolJ,admin){
     const nov=(p.novedades||[]).map(n=>`<div class="s nov">${n.tipo==='devolucion'?`Devolución: ${itm(n.producto)} · <b class="num">−${fmt(n.valor)}</b>`:`Cambio: ${itm(n.producto)} → ${itm(n.producto_nuevo)} · ${fmt(n.valor)}`}${editable&&!p.anulado&&!admin?` <button type="button" class="mini" data-nq="${esc(n.id)}">Quitar</button>`:''}</div>`).join('');
     const bnv=editable&&!p.anulado&&!admin?`<button type="button" class="mini" data-nv="${esc(p.id)}">Devolución o cambio</button>`:'';
     const dev=Number(p.devuelto||0)?`<small class="mute num">de ${fmt(p.valor)}</small>`:'';
-    return `<div class="ped ${p.anulado?'anul':''}"><div><b>${tit}</b>${cli?`<div class="s cli-l">${cli}</div>`:''}<div class="s">${hora(p.creado)}${det}${nota?' · '+nota:''}</div>${nov}${bnv}</div><div class="valor"><span class="v num">${fmt(neto(p))}</span>${dev}<span class="tag ${esc(p.metodo)}">${esc(p.metodo)}</span></div>${btn}</div>`}).join('');
+    return `<div class="ped ${p.anulado?'anul':''}" data-vfila="${esc(p.id)}"><div><b>${tit}</b>${cli?`<div class="s cli-l">${cli}</div>`:''}<div class="s">${hora(p.creado)}${det}${nota?' · '+nota:''}</div>${nov}${bnv}</div><div class="valor"><span class="v num">${fmt(neto(p))}</span>${dev}<span class="tag ${esc(p.metodo)}">${esc(p.metodo)}</span></div>${btn}</div>`}).join('');
 }
+
+/* Ver un pedido completo (30-12-2026): al tocar el pedido o su botón «Ver» en «Mis pedidos» (o en el historial)
+   se abre una ventana solo para consultar, sin entrar a editar. Todo texto que viene de la base pasa por esc(). */
+function verPedido(id){const r=VP[id];if(!r)return;const {p,editable,admin}=r,esp=p.tipo==='especial';
+  const f=!esp&&E&&(E.facturas||[]).find(x=>String(x.numero).trim()===String(p.numero).trim());
+  const fila=(k,v)=>`<div class="vp-f"><span class="mute">${k}</span><b>${v}</b></div>`;
+  const devs=(p.novedades||[]).filter(n=>n.tipo==='devolucion'),cams=(p.novedades||[]).filter(n=>n.tipo!=='devolucion');
+  const pagos=Object.entries(pagosDe(p));
+  let h='';
+  h+=fila('Estado',p.anulado?'Anulado':'Activo');
+  h+=fila('Registrado',esc(fechaHora(p.creado)));
+  if(p.actualizado&&p.actualizado!==p.creado)h+=fila('Última modificación',esc(fechaHora(p.actualizado)));
+  h+=fila('Ediciones',p.ediciones?`${p.ediciones} ${p.ediciones===1?'vez':'veces'}`:'Ninguna');
+  if(esp){h+=fila('Producto',esc(p.descripcion));h+=fila('Cantidad',esc(p.cantidad));h+=fila('Valor por unidad',fmt(p.valor_unitario))}
+  else{h+=fila('# de pedido',esc(p.numero));if(f&&f.codigo)h+=fila('Código de la factura',esc(f.codigo))}
+  const cli=cliTxt(p.cliente_negocio,p.cliente_nombre,p.cliente_direccion,p.cliente_telefono);if(cli)h+=fila('Cliente',cli);
+  if(f&&(f.descuentos||[]).length&&f.valor_bruto){h+=fila('Valor de la factura',`<span class="num">${fmt(f.valor_bruto)}</span>`);
+    h+=`<h3 class="vp-t">Descuentos de la factura</h3>`+f.descuentos.map(d=>fila(itm(d.producto),`<span class="num">−${fmt(d.valor)}</span>`)).join('');
+    h+=fila('Factura con descuentos',`<span class="num">${fmt(p.valor)}</span>`)}
+  else h+=fila(esp?'Valor total':'Valor de la factura',`<span class="num">${fmt(p.valor)}</span>`);
+  if(devs.length)h+=`<h3 class="vp-t">Descuentos y devoluciones</h3>`+devs.map(n=>fila(itm(n.producto),`<span class="num">−${fmt(n.valor)}</span>`)).join('');
+  if(cams.length)h+=`<h3 class="vp-t">Cambios (solo control)</h3>`+cams.map(n=>fila(`${itm(n.producto)} → ${itm(n.producto_nuevo)}`,`<span class="num">${fmt(n.valor)}</span>`)).join('');
+  h+=`<h3 class="vp-t">Pago</h3>`+fila('Método',esc(p.metodo))+(p.metodo==='Mixto'?pagos.map(([k,v])=>fila(esc(k),`<span class="num">${fmt(v)}</span>`)).join(''):'');
+  h+=`<div class="vp-tot"><span>Total cobrado</span><b class="num">${fmt(neto(p))}</b></div>`;
+  $('vpTit').textContent=esp?`${p.descripcion} × ${p.cantidad}`:`Pedido ${p.numero}`;
+  $('vpCuerpo').innerHTML=h;
+  const ed=(editable&&!p.anulado)||admin;$('vpEd').classList.toggle('hidden',!ed);$('vpEd').dataset.ed=p.id;
+  $('vpEd').textContent=!admin&&p.ediciones>=1?'Editar (admin)':'Editar';
+  $('dVer').showModal()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-vp]');if(b){verPedido(b.dataset.vp);return}
+  if(e.target.closest('button,a,input,select,label,textarea'))return;const r=e.target.closest('[data-vfila]');if(r)verPedido(r.dataset.vfila)});
+$('vpEd').addEventListener('click',()=>$('dVer').close(),true);
 
 /* ===== iniciar jornada ===== */
 $('fIni').addEventListener('submit',async e=>{e.preventDefault();$('eIni').textContent='';
