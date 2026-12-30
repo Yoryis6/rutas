@@ -23,8 +23,8 @@
     <button id="tReg" role="tab" aria-selected="false" type="button">Registrarme</button>
   </div>
   <form id="fIng" class="card" autocomplete="on">
-    <div class="f"><label for="iCed">Cédula</label><input id="iCed" inputmode="numeric" autocomplete="username" required></div>
-    <div class="f"><label for="iPin">PIN de 4 dígitos</label><input id="iPin" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password" required></div>
+    <div class="f"><label for="iCed">Cédula</label><input id="iCed" pattern="[0-9]*" inputmode="numeric" autocomplete="username" required></div>
+    <div class="f"><label for="iPin">PIN de 4 dígitos</label><input id="iPin" pattern="[0-9]*" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password" required></div>
     <button class="pri ancho" type="submit">Ingresar</button>
     <p class="err" id="eIng" role="alert"></p>
   </form>
@@ -33,12 +33,12 @@
     <div class="seg" id="rRol"><button type="button" data-v="conductor" aria-pressed="true">Conductor</button><button type="button" data-v="auxiliar" aria-pressed="false">Auxiliar</button></div>
     <div class="f"><label for="rNom">Nombre completo</label><input id="rNom" autocomplete="name" required></div>
     <div class="row f">
-      <div><label for="rCed">Cédula</label><input id="rCed" inputmode="numeric" required></div>
-      <div><label for="rCel">Celular</label><input id="rCel" inputmode="tel" maxlength="10" required></div>
+      <div><label for="rCed">Cédula</label><input id="rCed" pattern="[0-9]*" inputmode="numeric" required></div>
+      <div><label for="rCel">Celular</label><input id="rCel" pattern="[0-9]*" inputmode="tel" maxlength="10" required></div>
     </div>
     <div class="row f">
-      <div><label for="rPin">PIN de 4 dígitos</label><input id="rPin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" required></div>
-      <div><label for="rPin2">Repite el PIN</label><input id="rPin2" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" required></div>
+      <div><label for="rPin">PIN de 4 dígitos</label><input id="rPin" pattern="[0-9]*" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" required></div>
+      <div><label for="rPin2">Repite el PIN</label><input id="rPin2" pattern="[0-9]*" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" required></div>
     </div>
     <button class="pri ancho" type="submit">Crear mi cuenta</button>
     <p class="err" id="eReg" role="alert"></p>
@@ -53,7 +53,7 @@
   <h2>Iniciar jornada de hoy</h2>
   <p class="mute sube" id="iniFecha"></p>
   <form id="fIni" autocomplete="off">
-    <div class="f"><label for="jRuta">Ruta del día</label><input id="jRuta" required></div>
+    <div class="f"><label for="jRuta">Ruta del día</label><input id="jRuta" pattern="[0-9]*" inputmode="numeric" maxlength="10" required></div>
     <div id="jCond">
       <div class="f"><label for="jPlaca">Placa del vehículo</label><input id="jPlaca" maxlength="7"></div>
     </div>
@@ -120,8 +120,8 @@
       <form id="fFac" class="hidden" autocomplete="off">
         <p class="mute fs14">Escribe los datos de la factura. Si un número de pedido o un código ya está cargado en la ruta, se deja la primera. Cuando la entregues, toca <b>Liquidar factura</b> en la lista.</p>
         <div class="row f">
-          <div><label for="fNum"># de pedido</label><input id="fNum" inputmode="numeric" maxlength="30" required></div>
-          <div><label for="fCod">Código de la factura</label><input id="fCod" maxlength="40" autocapitalize="characters" required></div>
+          <div><label for="fNum"># de pedido</label><input id="fNum" pattern="[0-9]*" inputmode="numeric" maxlength="30" required></div>
+          <div><label for="fCod">Código de la factura</label><input id="fCod" pattern="[0-9]*" inputmode="numeric" maxlength="40" required></div>
         </div>
         <div class="f"><label for="fVal">Valor total de la factura ($)</label><input id="fVal" class="num" inputmode="numeric" required></div>
         <button class="pri ancho grande" type="submit">Registrar pedido</button>
@@ -131,14 +131,14 @@
       <p class="mute fs14">Para productos sin número de pedido, como anchetas.</p>
       <div class="seg hidden" id="pTipo"><button type="button" data-v="pedido" aria-pressed="false">Con número</button><button type="button" data-v="especial" aria-pressed="true">Producto especial</button></div>
       <div id="fNorm" class="hidden">
-        <div class="f"><label for="pNum"># de pedido</label><input id="pNum" inputmode="numeric"></div>
+        <div class="f"><label for="pNum"># de pedido</label><input id="pNum" pattern="[0-9]*" inputmode="numeric"></div>
         <div class="fac-info hidden" id="pFac" role="status"></div>
         <div class="f"><label for="pVal">Valor del pedido ($)</label><input id="pVal" class="num" inputmode="numeric"></div>
       </div>
       <div id="fEsp">
         <div class="f"><label for="eDesc">Producto</label><input id="eDesc" list="sugList" placeholder="Ejemplo: Ancheta" autocomplete="off"><datalist id="sugList"></datalist></div>
         <div class="row f">
-          <div><label for="eCant">Cantidad</label><div class="qty"><button type="button" id="qMenos" aria-label="Restar uno">−</button><input id="eCant" class="num" inputmode="numeric" value="1"><button type="button" id="qMas" aria-label="Sumar uno">+</button></div></div>
+          <div><label for="eCant">Cantidad</label><div class="qty"><button type="button" id="qMenos" aria-label="Restar uno">−</button><input id="eCant" pattern="[0-9]*" class="num" inputmode="numeric" value="1"><button type="button" id="qMas" aria-label="Sumar uno">+</button></div></div>
           <div><label for="eVal">Valor por unidad ($)</label><input id="eVal" class="num" inputmode="numeric"></div>
         </div>
         <p class="mute tot-esp">Total: <b class="num tinta" id="eTot">$0</b></p>
@@ -148,7 +148,7 @@
         <div class="f"><label for="cNeg">Nombre del negocio</label><input id="cNeg" maxlength="80" autocomplete="off"></div>
         <div class="f"><label for="cNom">Dueño o encargado</label><input id="cNom" maxlength="80" autocomplete="off"></div>
         <div class="f"><label for="cDir">Dirección</label><input id="cDir" maxlength="160" autocomplete="off"></div>
-        <div class="f"><label for="cTel">Celular o teléfono</label><input id="cTel" inputmode="tel" maxlength="10" autocomplete="off"></div>
+        <div class="f"><label for="cTel">Celular o teléfono</label><input id="cTel" pattern="[0-9]*" inputmode="tel" maxlength="10" autocomplete="off"></div>
       </fieldset>
       <label>Método de pago</label>
       <div class="seg segm" id="pMet"></div>
@@ -188,10 +188,10 @@
   <form id="fEd" method="dialog" autocomplete="off">
     <h2 id="edTit">Editar pedido</h2>
     <p class="mute sube fs14" id="edInfo"></p>
-    <div class="f" id="edNorm"><label for="edNum"># de pedido</label><input id="edNum" inputmode="numeric"></div>
+    <div class="f" id="edNorm"><label for="edNum"># de pedido</label><input id="edNum" pattern="[0-9]*" inputmode="numeric"></div>
     <div id="edEsp" class="hidden">
       <div class="f"><label for="edDesc">Producto</label><input id="edDesc" list="sugList" autocomplete="off"></div>
-      <div class="f"><label for="edCant">Cantidad</label><input id="edCant" class="num" inputmode="numeric"></div>
+      <div class="f"><label for="edCant">Cantidad</label><input id="edCant" pattern="[0-9]*" class="num" inputmode="numeric"></div>
     </div>
     <div class="f"><label for="edVal" id="edValL">Valor ($)</label><input id="edVal" class="num" inputmode="numeric"></div>
     <p class="fac-info hidden" id="edFac">Este pedido tiene factura: el valor sale de ella y no se cambia.</p>
@@ -200,7 +200,7 @@
       <div class="f"><label for="edCNeg">Nombre del negocio</label><input id="edCNeg" maxlength="80" autocomplete="off"></div>
       <div class="f"><label for="edCNom">Dueño o encargado</label><input id="edCNom" maxlength="80" autocomplete="off"></div>
       <div class="f"><label for="edCDir">Dirección</label><input id="edCDir" maxlength="160" autocomplete="off"></div>
-      <div class="f"><label for="edCTel">Celular o teléfono</label><input id="edCTel" inputmode="tel" maxlength="10" autocomplete="off"></div>
+      <div class="f"><label for="edCTel">Celular o teléfono</label><input id="edCTel" pattern="[0-9]*" inputmode="tel" maxlength="10" autocomplete="off"></div>
     </fieldset>
     <div class="seg segm" id="edMet"></div>
     <div id="edMix" class="hidden f"><div class="mixf" id="edMixF"></div><p class="mute mt8">En efectivo: <b class="num tinta" id="edEfR">$0</b></p></div>
@@ -213,7 +213,7 @@
 <dialog id="dNov" aria-labelledby="nvTit">
   <form id="fNov" autocomplete="off">
     <h2 id="nvTit">Devolución o cambio</h2>
-    <div class="f"><label for="nvNum"># de pedido o factura</label><input id="nvNum" maxlength="30" inputmode="numeric" aria-describedby="nvInfo"></div>
+    <div class="f"><label for="nvNum"># de pedido o factura</label><input id="nvNum" pattern="[0-9]*" maxlength="30" inputmode="numeric" aria-describedby="nvInfo"></div>
     <p class="mute sube fs14" id="nvInfo" role="status"></p>
     <div class="seg" id="nvTipo"><button type="button" data-v="devolucion" aria-pressed="true">Devolución</button><button type="button" data-v="cambio" aria-pressed="false">Cambio</button></div>
     <div class="f"><label for="nvProd" id="nvProdL">Producto devuelto</label><input id="nvProd" maxlength="80"></div>
@@ -272,7 +272,7 @@
   <p id="djTxt"></p>
   <div id="djAbierta"><button class="pri ancho" type="button" id="djSeguir">Continuar con la jornada</button></div>
   <form id="fReab" class="hidden" autocomplete="off">
-    <div class="f"><label for="raCod" id="raL">Tu PIN de 4 dígitos</label><input id="raCod" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>
+    <div class="f"><label for="raCod" id="raL">Tu PIN de 4 dígitos</label><input id="raCod" pattern="[0-9]*" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>
     <p class="mute fs14" id="raInfo"></p>
     <div class="dos"><button type="button" id="raVer">Solo ver</button><button class="pri" type="submit" id="raOk">Reabrir y continuar</button></div>
     <p class="err" id="eRa" role="alert"></p>
@@ -280,6 +280,6 @@
 </dialog>
 </main>
 
-<script src="assets/js/app.js?v=29"></script>
+<script src="assets/js/app.js?v=30"></script>
 </body>
 </html>

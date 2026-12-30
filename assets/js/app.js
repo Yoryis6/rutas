@@ -45,7 +45,7 @@ const digits=el=>el.addEventListener('input',()=>{el.value=el.value.replace(/\D/
 const rol=seg('rRol');
 const tab=reg=>{$('tIng').setAttribute('aria-selected',!reg);$('tReg').setAttribute('aria-selected',reg);$('fIng').classList.toggle('hidden',reg);$('fReg').classList.toggle('hidden',!reg)};
 $('tIng').onclick=()=>tab(false);$('tReg').onclick=()=>tab(true);
-['iCed','iPin','rCed','rCel','rPin','rPin2','pNum','cTel','edCTel','fNum','raCod'].forEach(i=>digits($(i)));
+['iCed','iPin','rCed','rCel','rPin','rPin2','pNum','cTel','edCTel','fNum','raCod','jRuta','fCod','nvNum','edNum'].forEach(i=>digits($(i)));
 /* Datos del cliente (opcionales). El servidor los vuelve a limpiar y validar. */
 const leerCli=(g,n,d,t)=>({negocio:$(g).value.trim(),nombre:$(n).value.trim(),direccion:$(d).value.trim(),telefono:$(t).value.replace(/\D/g,'')});
 const errCli=c=>c.telefono&&(c.telefono.length<7||c.telefono.length>10)?'El teléfono del cliente debe tener entre 7 y 10 dígitos.':'';
@@ -233,7 +233,7 @@ $('fEd').addEventListener('submit',async e=>{e.preventDefault();const em=getM('e
 
 /* ===== arqueo ===== */
 let arqListo=false,arqT=null,arqPend=false;
-$('billetes').innerHTML=DEN.map(d=>`<div class="den"><div class="num b6">${fmt(d)}</div><input class="num" id="b${d}" inputmode="numeric" placeholder="0" aria-label="Cantidad de billetes de ${fmt(d)}"><div class="st num" id="s${d}">$0</div></div>`).join('');
+$('billetes').innerHTML=DEN.map(d=>`<div class="den"><div class="num b6">${fmt(d)}</div><input class="num" id="b${d}" inputmode="numeric" pattern="[0-9]*" placeholder="0" aria-label="Cantidad de billetes de ${fmt(d)}"><div class="st num" id="s${d}">$0</div></div>`).join('');
 money($('mon'));
 DEN.forEach(d=>$('b'+d).addEventListener('input',e=>{e.target.value=num(e.target.value)||'';arqCambio()}));
 $('mon').addEventListener('input',arqCambio);
