@@ -240,3 +240,8 @@ dialog.panel{width:min(760px,calc(100% - 24px));max-height:calc(100dvh - 24px);o
 /* 30-12-2026: Historial, Administración, Exportar y Salir van al final de la pantalla (antes arriba),
    separados del contenido por una línea y repartidos en botones del mismo ancho. */
 .pie{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:20px 0 8px;padding-top:16px;border-top:1px solid var(--line)}
+/* 30-12-2026: «Facturas de la ruta» en rojo mientras haya facturas por liquidar. Se usa un rojo más
+   oscuro que el de la paleta (#e5484d) porque con letra blanca este llega a 5,6:1 y aquel solo a 3,9:1
+   (WCAG AA pide 4,5:1). */
+.menu-b>button.pendiente{background:#c62a2f;border-color:#c62a2f;color:#fff}
+.menu-b>button.pendiente small{opacity:1}

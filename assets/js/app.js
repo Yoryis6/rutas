@@ -101,6 +101,8 @@ function pintar(){
   // resumen en los botones del menú
   const pend=(E.facturas||[]).filter(f=>!f.usada).length;
   $('mFac').textContent=(E.facturas||[]).length?`${pend} por liquidar de ${(E.facturas||[]).length}`:'Sin facturas';
+  // en rojo mientras haya facturas por liquidar (30-12-2026)
+  $('mFac').parentElement.classList.toggle('pendiente',pend>0&&!j.cerrada);
   $('mPed').textContent=pl(T.n);
   $('lista').innerHTML=listaPedidos(j.pedidos,!j.cerrada,j.rol);
   $('bNov').classList.toggle('hidden',j.cerrada||!j.pedidos.some(p=>!p.anulado));
@@ -185,7 +187,7 @@ $('fPed').addEventListener('submit',async e=>{e.preventDefault();const m=getM('p
       const d=$('eDesc').value.trim(),c=num($('eCant').value),v=num($('eVal').value);
       if(!d||!c||!v){$('ePed').textContent='Completa producto, cantidad y valor.';return}
       E=await rpc('agregar_especial',{p_token:token,p_descripcion:d,p_cantidad:c,p_valor_unitario:v,p_metodo:m,p_pagos:pg,p_cliente:cl});
-      $('ePed').textContent=`${d} × ${c} agregado: ${fmt(c*v)} en ${pago} · ${hora(new Date())}`;$('eDesc').value='';$('eCant').value='1';$('eVal').value='';eTot();
+      $('ePed').textContent='';msgMenu(`${d} × ${c} registrado: ${fmt(c*v)} en ${pago} · ${hora(new Date())}`);$('eDesc').value='';$('eCant').value='1';$('eVal').value='';eTot();$('dReg').close();
     }else{
       const n=$('pNum').value.trim(),v=num($('pVal').value);
       if(!n||!v){$('ePed').textContent='Completa número y valor.';return}
@@ -298,6 +300,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-abre]');if
     if(v==='factura'||v==='especial')regVer(v);else{$(v).showModal();ajustar()}return}
   const c=e.target.closest('[data-cierra]');if(c)c.closest('dialog').close()});
 /* Mensaje bajo el formulario de facturas: verde si salió bien, rojo si es un error. */
+/* Mensaje en la pantalla principal tras registrar (la ventana se cierra sola, 30-12-2026); se borra a los 8 s. */
+let msgT=null;const msgMenu=t=>{$('eMenu').textContent=t;clearTimeout(msgT);msgT=setTimeout(()=>$('eMenu').textContent='',8000)};
 const msgFac=(t,ok)=>{$('eFac').textContent=t;$('eFac').classList.toggle('bien',!!ok)};
 $('fFac').addEventListener('submit',async e=>{e.preventDefault();msgFac('');
   const n=$('fNum').value.trim(),c=$('fCod').value.trim().toUpperCase(),v=num($('fVal').value);
@@ -306,7 +310,7 @@ $('fFac').addEventListener('submit',async e=>{e.preventDefault();msgFac('');
   if((E.facturas||[]).some(f=>f.codigo&&f.codigo.toUpperCase()===c.toUpperCase())){$('eFac').classList.remove('bien'),$('eFac').textContent=`El código de factura ${c} ya está cargado; se deja la primera.`;return}
   const b=$('fFac').querySelector('[type=submit]');b.disabled=true;
   try{E=await rpc('agregar_factura',{p_token:token,p_numero:n,p_codigo:c,p_valor:v});['fNum','fCod','fVal'].forEach(i=>$(i).value='');
-    pintar();msgFac(`Pedido ${n} registrado con la factura ${c} por ${fmt(v)}. Cuando lo entregues, toca «Liquidar factura» en «Facturas de la ruta».`,true);$('fNum').focus()}catch(x){$('eFac').classList.remove('bien'),$('eFac').textContent=x.message}finally{b.disabled=false}});
+    pintar();msgFac('');$('dReg').close();msgMenu(`Pedido ${n} registrado con la factura ${c} por ${fmt(v)}. Cuando lo entregues, liquídalo en «Facturas de la ruta».`)}catch(x){$('eFac').classList.remove('bien'),$('eFac').textContent=x.message}finally{b.disabled=false}});
 money($('fVal'));
 /* ===== liquidar una factura (30-12-2026): primero se carga la factura; después, desde ella, se anotan
    las devoluciones o cambios (opcionales) y el método de pago, y al guardar queda registrado el pedido. ===== */
